@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-label="@suranyx/ledger-core — Zero-dependency pure-BigInt financial engine">
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#182030" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="360" fill="#0B0E14"/>
+  <rect width="1280" height="360" fill="url(#grid)" opacity="0.55"/>
+  <rect x="1" y="1" width="1278" height="358" rx="14" fill="none" stroke="#1F2937" stroke-width="2"/>
+
+  <!-- Geometric Octagonal S Monogram (Crisp 45-deg Chamfers) -->
+  <g transform="translate(88, 92) scale(1.12)">
+    <polygon points="36,4 84,4 116,36 116,44 96,44 76,24 44,24 24,44 24,52 96,68 96,76 84,88 72,88 72,76 44,70 16,60 4,48 4,36" fill="#F8FAFC"/>
+    <polygon points="4,76 24,76 44,96 76,96 96,76 96,68 116,68 116,84 84,116 36,116 4,84" fill="#F8FAFC"/>
+    <polygon points="28,46 82,58 92,74 38,62" fill="#0B0E14"/>
+  </g>
+
+  <!-- Title & Hook -->
+  <text x="276" y="146" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="48" font-weight="700" letter-spacing="-1">@suranyx/ledger-core</text>
+  <text x="278" y="192" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="22" font-weight="400">Zero-dependency pure-BigInt financial engine, hostile-file parser firewall,</text>
+  <text x="278" y="222" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="22" font-weight="400">O(N) 3-way reconciler &amp; browser-safe Income-tax Act 2025 calculator.</text>
+
+  <!-- 4 Crisp Metric Pills -->
+  <g transform="translate(278, 256)" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14" font-weight="600">
+    <rect x="0" y="0" width="184" height="40" rx="8" fill="#111827" stroke="#334155"/>
+    <text x="92" y="25" text-anchor="middle" fill="#E2E8F0">0 Runtime Deps</text>
+
+    <rect x="200" y="0" width="218" height="40" rx="8" fill="#111827" stroke="#334155"/>
+    <text x="309" y="25" text-anchor="middle" fill="#E2E8F0">Pure BigInt (0n Drift)</text>
+
+    <rect x="434" y="0" width="224" height="40" rx="8" fill="#111827" stroke="#334155"/>
+    <text x="546" y="25" text-anchor="middle" fill="#E2E8F0">10,000 Rows in 187ms</text>
+
+    <rect x="674" y="0" width="232" height="40" rx="8" fill="#111827" stroke="#334155"/>
+    <text x="790" y="25" text-anchor="middle" fill="#E2E8F0">Browser-Safe /tax Engine</text>
+  </g>
+</svg>

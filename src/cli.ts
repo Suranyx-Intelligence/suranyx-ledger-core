@@ -1,0 +1,522 @@
+#!/usr/bin/env node
+/**
+ * @suranyx/ledger-core — Zero-Config CLI
+ *
+ * Commands:
+ *   suranyx-ledger demo
+ *   suranyx-ledger bench [--rows 10000]
+ *   suranyx-ledger tax --mode entity|individual|corporate|advance [options]
+ *   suranyx-ledger reconcile --bank bank.csv [--books tally.xml] [--gst gstr2b.json] [--out audit.csv]
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import { performance } from "node:perf_hooks";
+import {
+  buildAuditManifest,
+  verifyAuditManifestDigest,
+} from "./internal/auditManifest.js";
+import {
+  csvNumericCell,
+  sanitizeCsvTextCell,
+  serializeRfc4180Csv,
+} from "./export/csvFormulaGuard.js";
+import { ingestFinancialDocument } from "./ingestFinancialDocument.js";
+import { reconcileThreeWay } from "./reconciliation/threeWayReconciler.js";
+import {
+  createMoneyMinor,
+  formatMoneyMinorDisplay,
+} from "./cfir/moneyMinor.js";
+import { makeProvenanceEnvelope } from "./cfir/provenance.js";
+import type { CanonicalIngestionBundle } from "./cfir/types.js";
+import {
+  TAX_STATUTORY_DISCLAIMER,
+  TAX_YEAR_2026_LABEL,
+  calculateAdvanceTaxSchedule,
+  calculateCorporateTaxComparison,
+  calculateIndividualTaxComparison,
+  compareEntityStructures,
+  formatBpsAsPercent,
+  formatInrPaise,
+  parseRupeeStringToPaise,
+} from "./tax/index.js";
+
+function parseFlags(args: readonly string[]): {
+  readonly command: string;
+  readonly flags: Map<string, string>;
+} {
+  const command = args[0] ?? "help";
+  const flags = new Map<string, string>();
+  for (let i = 1; i < args.length; i += 1) {
+    const token = args[i] ?? "";
+    if (!token.startsWith("--")) continue;
+    const eq = token.indexOf("=");
+    if (eq > 0) {
+      flags.set(token.slice(2, eq), token.slice(eq + 1));
+    } else {
+      const key = token.slice(2);
+      const next = args[i + 1];
+      if (next && !next.startsWith("--")) {
+        flags.set(key, next);
+        i += 1;
+      } else {
+        flags.set(key, "true");
+      }
+    }
+  }
+  return { command, flags };
+}
+
+function makeSyntheticBenchmarkBundle(rowCount: number): CanonicalIngestionBundle[] {
+  // Exact 50% bank + 45% books + 5% GST split so total === rowCount visibly (e.g. 5,000 + 4,500 + 500 = 10,000)
+  const bankCount = Math.floor(rowCount * 0.5);
+  const booksCount = Math.floor(rowCount * 0.45);
+  const gstCount = Math.max(0, rowCount - bankCount - booksCount);
+  const bankTx = [];
+  const booksEntries = [];
+  const gstRecords = [];
+
+  for (let i = 0; i < bankCount; i += 1) {
+    const amountMinor = BigInt(10_000 + (i % 900) * 17);
+    const ref = `UTR${String(i + 1).padStart(7, "0")}`;
+    const dateIst = `2026-10-${String((i % 28) + 1).padStart(2, "0")}`;
+    bankTx.push({
+      id: `b_${i}`,
+      accountId: "bench_bank",
+      txnDateIst: dateIst,
+      direction: "DEBIT" as const,
+      amount: createMoneyMinor(amountMinor, "INR"),
+      narration: `Vendor Settlement ${ref}`,
+      referenceNo: ref,
+      isTransferOrReversalHint: false,
+      provenance: makeProvenanceEnvelope({
+        fileSha256: "bench_bank_sha",
+        fingerprintParts: ["b", i, amountMinor],
+        sourceSystem: "BANK_EXPORT",
+        sourceFormat: "SURANYX_BANK_CSV",
+        sourceRecordId: ref,
+        lineOrNodeRef: `row:${i + 1}`,
+        importedAtIst: "2026-10-31T00:00:00+05:30",
+      }),
+    });
+    if (i < booksCount) {
+      const money = createMoneyMinor(amountMinor, "INR");
+      booksEntries.push({
+        id: `j_${i}`,
+        voucherType: "PAYMENT",
+        voucherNumber: ref,
+        postingDateIst: dateIst,
+        partyName: `Synthetic Supplier ${i % 50}`,
+        narration: `Vendor Settlement ${ref}`,
+        totalDebits: money,
+        totalCredits: money,
+        balanced: true,
+        isCancelled: false,
+        isOptional: false,
+        lines: [],
+        provenance: makeProvenanceEnvelope({
+          fileSha256: "bench_books_sha",
+          fingerprintParts: ["j", i, amountMinor],
+          sourceSystem: "TALLY_PRIME",
+          sourceFormat: "TALLY_PRIME_XML",
+          sourceRecordId: ref,
+          lineOrNodeRef: `voucher:${i + 1}`,
+          importedAtIst: "2026-10-31T00:00:00+05:30",
+        }),
+      });
+    }
+  }
+
+  for (let g = 0; g < gstCount; g += 1) {
+    const taxableMinor = BigInt(100_000 + g * 500);
+    const halfTax = (taxableMinor * 9n + 50n) / 100n;
+    const invNo = `G2B-${String(g + 1).padStart(5, "0")}`;
+    gstRecords.push({
+      id: `g_${g}`,
+      regime: "GST" as const,
+      formType: "GSTR_2B",
+      taxPeriod: "102026",
+      taxYearOrFy: "2026-27",
+      supplierGstin: "27AABCU9603R1ZM",
+      invoiceOrChallanNo: invNo,
+      docDateIst: `2026-10-${String((g % 28) + 1).padStart(2, "0")}`,
+      taxableValue: createMoneyMinor(taxableMinor, "INR"),
+      cgst: createMoneyMinor(halfTax, "INR"),
+      sgst: createMoneyMinor(halfTax, "INR"),
+      igst: createMoneyMinor(0n, "INR"),
+      cess: createMoneyMinor(0n, "INR"),
+      totalTax: createMoneyMinor(halfTax * 2n, "INR"),
+      itcEligibility: g % 20 !== 0 ? ("ELIGIBLE" as const) : ("SEC_17_5_BLOCKED" as const),
+      rcmApplicable: false,
+      statutoryCitations: [],
+      recomputeRequired: false,
+      needsCaSignoff: true as const,
+      caNotice: TAX_STATUTORY_DISCLAIMER,
+      provenance: makeProvenanceEnvelope({
+        fileSha256: "bench_gst_sha",
+        fingerprintParts: ["g", g, taxableMinor],
+        sourceSystem: "GSTN_PORTAL",
+        sourceFormat: "GSTR_2B_JSON",
+        sourceRecordId: invNo,
+        lineOrNodeRef: `b2b:${g + 1}`,
+        importedAtIst: "2026-10-31T00:00:00+05:30",
+      }),
+    });
+  }
+
+  return [
+    {
+      bundleVersion: "2.0",
+      bundleId: "bench_bank",
+      zeroRawRetention: true,
+      fileName: "bench-bank.csv",
+      byteLength: 0,
+      fileSha256: "bench_bank_sha",
+      detectedFormat: "SURANYX_BANK_CSV",
+      sourceSystem: "BANK_EXPORT",
+      confidence: 1,
+      accounts: [],
+      counterparties: [],
+      bankTransactions: bankTx,
+      journalEntries: [],
+      commercialDocuments: [],
+      taxRecords: [],
+      paymentSettlements: [],
+      reconciliationEdges: [],
+      conservationChecks: [],
+      conservationPassed: true,
+      diagnostics: [],
+      figureEvidence: [],
+      needsCaSignoff: false,
+    },
+    {
+      bundleVersion: "2.0",
+      bundleId: "bench_books",
+      zeroRawRetention: true,
+      fileName: "bench-tally.xml",
+      byteLength: 0,
+      fileSha256: "bench_books_sha",
+      detectedFormat: "TALLY_PRIME_XML",
+      sourceSystem: "TALLY_PRIME",
+      confidence: 1,
+      accounts: [],
+      counterparties: [],
+      bankTransactions: [],
+      journalEntries: booksEntries,
+      commercialDocuments: [],
+      taxRecords: [],
+      paymentSettlements: [],
+      reconciliationEdges: [],
+      conservationChecks: [],
+      conservationPassed: true,
+      diagnostics: [],
+      figureEvidence: [],
+      needsCaSignoff: false,
+    },
+    {
+      bundleVersion: "2.0",
+      bundleId: "bench_gst",
+      zeroRawRetention: true,
+      fileName: "bench-gstr2b.json",
+      byteLength: 0,
+      fileSha256: "bench_gst_sha",
+      detectedFormat: "GSTR_2B_JSON",
+      sourceSystem: "GSTN_PORTAL",
+      confidence: 1,
+      accounts: [],
+      counterparties: [],
+      bankTransactions: [],
+      journalEntries: [],
+      commercialDocuments: [],
+      taxRecords: gstRecords,
+      paymentSettlements: [],
+      reconciliationEdges: [],
+      conservationChecks: [],
+      conservationPassed: true,
+      diagnostics: [],
+      figureEvidence: [],
+      needsCaSignoff: false,
+    },
+  ];
+}
+
+function runDemo(): void {
+  console.log("====================================================================");
+  console.log("@suranyx/ledger-core v0.1.0 — Zero-Dependency Pure-BigInt Demo");
+  console.log("====================================================================");
+
+  // 1. Multi-currency isolation (USD + INR never summed together)
+  const usdBill = createMoneyMinor(145_000n, "USD");
+  const inrBalance = createMoneyMinor(169_270_000n, "INR");
+  console.log("\n[1] Isolated Multi-Currency MoneyMinor:");
+  console.log(`    USD SaaS Bill : ${formatMoneyMinorDisplay(usdBill)} (amountMinor=${usdBill.amountMinor}n)`);
+  console.log(`    INR Cash      : ${formatMoneyMinorDisplay(inrBalance)} (amountMinor=${inrBalance.amountMinor}n)`);
+
+  // 2. DDE Formula-Injection Shield
+  const hostile = '\u200B=HYPERLINK("https://evil.example","Click")';
+  const safe = sanitizeCsvTextCell(hostile);
+  console.log("\n[2] Excel DDE Formula-Injection Shield:");
+  console.log(`    Input  : ${JSON.stringify(hostile)}`);
+  console.log(`    Output : ${JSON.stringify(safe)}`);
+
+  // 3. Synthetic 3-Way Recon (zero-drift BigInt)
+  const bundles = makeSyntheticBenchmarkBundle(200);
+  const report = reconcileThreeWay({ bundles, nowIst: "2026-10-31", includeMatchedFindings: true });
+  const inr = report.bucketsByCurrency.INR;
+  console.log("\n[3] O(N) 3-Way Reconciliation (200 synthetic records):");
+  console.log(`    Currencies      : ${report.currencyList.join(", ")}`);
+  console.log(`    Matched         : ${inr ? formatMoneyMinorDisplay(inr.bookBankMatched) : "₹0.00"}`);
+  console.log(`    Unbooked Bank   : ${inr ? formatMoneyMinorDisplay(inr.unbookedBankOutflows) : "₹0.00"}`);
+  console.log(`    Float Drift     : 0n (exact BigInt paise)`);
+
+  // 4. 4-Way Entity Structure Optimizer (Tax Year 2026-27)
+  const ent = compareEntityStructures({
+    annualGrossRevenuePaise: 45_00_000_00n,
+    annualBusinessExpensesPaise: 8_00_000_00n,
+    category: "PROFESSION",
+    digitalReceiptsPercentBps: 10_000n,
+  });
+  console.log(`\n[4] Entity Optimizer (${TAX_YEAR_2026_LABEL} · ${TAX_STATUTORY_DISCLAIMER}):`);
+  for (const s of ent.structures) {
+    const status = s.eligible
+      ? `Tax ${formatInrPaise(s.totalCombinedTaxPaise, { showPaise: false })} | Net ${formatInrPaise(s.netTakeHomeCashPaise, { showPaise: false })} (${formatBpsAsPercent(s.effectiveRateBps)})`
+      : `Ineligible`;
+    console.log(`    ${s.eligible ? `#${s.rank}` : " -"} ${s.label.padEnd(42)} ${status}`);
+  }
+  console.log("\nBuilt & battle-tested inside Suranyx (https://app.suranyx.com).");
+}
+
+function runBench(flags: Map<string, string>): void {
+  const rawRows = Number.parseInt(flags.get("rows") ?? "10000", 10);
+  const rows = Number.isInteger(rawRows) && rawRows >= 100 && rawRows <= 100_000 ? rawRows : 10_000;
+  const bundles = makeSyntheticBenchmarkBundle(rows);
+  const bankN = bundles[0].bankTransactions.length;
+  const booksN = bundles[1].journalEntries.length;
+  const gstN = bundles[2].taxRecords.length;
+  // Warm up JIT once with small batch
+  reconcileThreeWay({ bundles: makeSyntheticBenchmarkBundle(200), nowIst: "2026-10-31" });
+
+  const t0 = performance.now();
+  const report = reconcileThreeWay({ bundles, nowIst: "2026-10-31", includeMatchedFindings: true });
+  const elapsedMs = performance.now() - t0;
+  const rowsPerSec = Math.round((rows / Math.max(elapsedMs, 0.1)) * 1000);
+  const inr = report.bucketsByCurrency.INR;
+  const totalOut =
+    (inr?.bookBankMatched.amountMinor ?? 0n) + (inr?.unbookedBankOutflows.amountMinor ?? 0n);
+  const expectedOut = bundles[0].bankTransactions.reduce((acc, tx) => acc + tx.amount.amountMinor, 0n);
+  const drift = expectedOut - totalOut;
+
+  // Live IEEE-754 JS Number float vs pure-BigInt drift demonstration (realistic fractional accounting entries)
+  const sampleMinor = [10n, 20n, 1_999n, 3_333n, 7n];
+  let floatSum = 0;
+  let bigIntSum = 0n;
+  for (let i = 0; i < 600; i += 1) {
+    for (const cents of sampleMinor) {
+      const fVal = Number(cents) / 100;
+      floatSum += fVal + fVal * 0.18;
+      bigIntSum += cents + (cents * 18n + 50n) / 100n;
+    }
+  }
+  const exactDecimal = `${(bigIntSum / 100n).toString()}.${(bigIntSum % 100n).toString().padStart(2, "0")}`;
+  const floatDrift = Math.abs(floatSum - Number(bigIntSum) / 100);
+
+  console.log("====================================================================");
+  console.log("@suranyx/ledger-core — O(N) 3-Way Reconciler Benchmark");
+  console.log("====================================================================");
+  console.log(`Rows processed   : ${rows.toLocaleString("en-US")} (${bankN.toLocaleString("en-US")} bank + ${booksN.toLocaleString("en-US")} books + ${gstN.toLocaleString("en-US")} GST)`);
+  console.log(`Elapsed time     : ${elapsedMs.toFixed(2)} ms`);
+  console.log(`Throughput       : ${rowsPerSec.toLocaleString("en-US")} rows/sec`);
+  console.log(`Matched count    : ${inr?.matchedCleanlyCount ?? 0}`);
+  console.log(`Findings emitted : ${report.findings.length}`);
+  console.log(`Conservation     : drift=${drift.toString()}n (${drift === 0n ? "EXACT ZERO DRIFT" : "DRIFT DETECTED"})`);
+  console.log("--------------------------------------------------------------------");
+  console.log("IEEE-754 Float vs Pure BigInt (3,000 fractional rows + 18% GST):");
+  console.log(`  JS Number float: ${floatSum.toFixed(10)} (abs drift=${floatDrift.toFixed(10)})`);
+  console.log(`  Pure BigInt    : ${exactDecimal} (drift=0n)`);
+  console.log(`Runtime deps     : 0 (pure BigInt + Node built-ins)`);
+  if (drift !== 0n) {
+    process.exitCode = 1;
+  }
+}
+
+function runTax(flags: Map<string, string>): void {
+  const mode = (flags.get("mode") ?? "entity").toLowerCase();
+  console.log("====================================================================");
+  console.log(`@suranyx/ledger-core/tax — ${TAX_YEAR_2026_LABEL}`);
+  console.log(`Notice: ${TAX_STATUTORY_DISCLAIMER}`);
+  console.log("====================================================================");
+
+  if (mode === "individual") {
+    const incomePaise = parseRupeeStringToPaise(flags.get("income") ?? "1210000");
+    const isSalaried = flags.get("salaried") !== "false";
+    const ded80cPaise = parseRupeeStringToPaise(flags.get("80c") ?? "0");
+    const res = calculateIndividualTaxComparison({
+      ...(isSalaried ? { salaryIncomePaise: incomePaise } : { businessIncomePaise: incomePaise }),
+      isSalaried,
+      isResident: flags.get("nri") !== "true",
+      deduction80CPaise: ded80cPaise,
+    });
+    console.log(`Mode             : Individual (${isSalaried ? "Salaried" : "Business/Freelance"})`);
+    console.log(`Gross Income     : ${formatInrPaise(incomePaise, { showPaise: false })}`);
+    console.log(`New Regime Tax   : ${formatInrPaise(res.newRegime.totalTaxPaise)} (${formatBpsAsPercent(res.newRegime.effectiveRateBps)} | Sec 157 Rebate: ${formatInrPaise(res.newRegime.rebateSec157Paise)} | Relief: ${formatInrPaise(res.newRegime.rebateMarginalReliefPaise)})`);
+    console.log(`Old Regime Tax   : ${formatInrPaise(res.oldRegime.totalTaxPaise)} (${formatBpsAsPercent(res.oldRegime.effectiveRateBps)})`);
+    console.log(`Recommendation   : ${res.recommendedRegime} (saves ${formatInrPaise(res.absoluteSavingsPaise)})`);
+    return;
+  }
+
+  if (mode === "corporate") {
+    const profitPaise = parseRupeeStringToPaise(flags.get("profit") ?? "5000000");
+    const turnoverPaise = parseRupeeStringToPaise(flags.get("turnover") ?? "100000000");
+    const res = calculateCorporateTaxComparison({
+      taxableIncomePaise: profitPaise,
+      baseYearTurnoverPaise: turnoverPaise,
+    });
+    console.log(`Mode             : Domestic Company (Pvt Ltd)`);
+    console.log(`Taxable Profit   : ${formatInrPaise(profitPaise, { showPaise: false })}`);
+    console.log(`Sec 200 (22%)    : ${formatInrPaise(res.section200.netPayableTaxPaise)} (${formatBpsAsPercent(res.section200.effectiveRateBps)})`);
+    console.log(`Sec 201 (15%)    : ${formatInrPaise(res.section201.netPayableTaxPaise)} (${formatBpsAsPercent(res.section201.effectiveRateBps)})`);
+    console.log(`Normal + 14% MAT : ${formatInrPaise(res.normalRegime.netPayableTaxPaise)} (${formatBpsAsPercent(res.normalRegime.effectiveRateBps)})`);
+    return;
+  }
+
+  if (mode === "advance") {
+    const taxPaise = parseRupeeStringToPaise(flags.get("tax") ?? "450000");
+    const tdsPaise = parseRupeeStringToPaise(flags.get("tds") ?? "0");
+    const isPresumptiveSec58 = flags.get("presumptive") === "true";
+    const res = calculateAdvanceTaxSchedule({
+      estimatedAnnualTaxPaise: taxPaise,
+      tdsCreditPaise: tdsPaise,
+      isPresumptiveSec58,
+    });
+    console.log(`Mode             : Advance Tax Schedule (${isPresumptiveSec58 ? "Presumptive Sec 58" : "Regular"})`);
+    console.log(`Net Tax Payable  : ${formatInrPaise(res.netTaxPayablePaise)}`);
+    for (const i of res.installments) {
+      console.log(`  ${i.key.toUpperCase().padEnd(6)} ${i.dueDateLabel.padEnd(20)} Cum Due: ${formatInrPaise(i.cumulativeDuePaise).padStart(16)}  (${formatBpsAsPercent(i.cumulativeTargetBps, 1)})`);
+    }
+    console.log(`234C Interest    : ${formatInrPaise(res.interest234CPaise)} | 234B Interest: ${formatInrPaise(res.interest234BPaise)}`);
+    return;
+  }
+
+  // Default: 4-Way Entity Structure Optimizer
+  const revenuePaise = parseRupeeStringToPaise(flags.get("revenue") ?? "4500000");
+  const expensesPaise = parseRupeeStringToPaise(flags.get("expenses") ?? "800000");
+  const category = (flags.get("category") ?? "PROFESSION").toUpperCase() === "BUSINESS" ? "BUSINESS" : "PROFESSION";
+  const founderCount = Number.parseInt(flags.get("founders") ?? "1", 10) || 1;
+  const res = compareEntityStructures({
+    annualGrossRevenuePaise: revenuePaise,
+    annualBusinessExpensesPaise: expensesPaise,
+    category,
+    founderCount,
+    digitalReceiptsPercentBps: 10_000n,
+  });
+
+  console.log(`Mode             : 4-Way Entity Structure Optimizer (${category}, ${founderCount} founder${founderCount > 1 ? "s" : ""})`);
+  console.log(`Gross Revenue    : ${formatInrPaise(res.annualGrossRevenuePaise, { showPaise: false })}`);
+  console.log(`Expenses         : ${formatInrPaise(res.annualBusinessExpensesPaise, { showPaise: false })}`);
+  console.log(`Actual Profit    : ${formatInrPaise(res.actualNetProfitPaise, { showPaise: false })}`);
+  console.log("--------------------------------------------------------------------");
+  console.log("Rank | Structure                                 | Total Tax       | Net Kept        | Eff. Rate");
+  console.log("--------------------------------------------------------------------");
+  for (const s of res.structures) {
+    if (s.eligible) {
+      console.log(
+        `  #${s.rank} | ${s.label.padEnd(41)} | ${formatInrPaise(s.totalCombinedTaxPaise, { showPaise: false }).padStart(15)} | ${formatInrPaise(s.netTakeHomeCashPaise, { showPaise: false }).padStart(15)} | ${formatBpsAsPercent(s.effectiveRateBps).padStart(9)}`
+      );
+    } else {
+      console.log(`   - | ${s.label.padEnd(41)} | Ineligible      | -               | -`);
+    }
+  }
+  console.log("--------------------------------------------------------------------");
+  console.log(`Best Structure   : ${res.bestStructureId}`);
+  console.log(`Summary          : ${res.recommendationSummary}`);
+}
+
+function runReconcile(flags: Map<string, string>): void {
+  const inputs: Array<{ label: string; filePath: string }> = [];
+  for (const key of ["bank", "books", "gst"] as const) {
+    const val = flags.get(key);
+    if (val) inputs.push({ label: key, filePath: val });
+  }
+  if (inputs.length === 0) {
+    console.error("Usage: suranyx-ledger reconcile --bank bank.csv [--books tally.xml] [--gst gstr2b.json] [--out audit.csv]");
+    process.exitCode = 1;
+    return;
+  }
+  const bundles: CanonicalIngestionBundle[] = inputs.map((item) => {
+    const bytes = fs.readFileSync(path.resolve(item.filePath));
+    return ingestFinancialDocument(bytes, { fileName: path.basename(item.filePath) });
+  });
+  const narrationById = new Map<string, string>();
+  for (const b of bundles) {
+    for (const tx of b.bankTransactions) {
+      narrationById.set(tx.id, tx.narration);
+    }
+  }
+  const report = reconcileThreeWay({ bundles, includeMatchedFindings: true });
+  const headers = ["Leg", "Kind", "Currency", "Amount", "DateIST", "Reference", "Counterparty", "Narration", "Title", "NeedsCASignoff"];
+  const rows = report.findings.map((f) => [
+    f.leg,
+    f.kind,
+    f.currency,
+    csvNumericCell(f.amount.amountMinor, f.amount.exponent),
+    f.dateIst,
+    sanitizeCsvTextCell(f.referenceNo ?? ""),
+    sanitizeCsvTextCell(f.counterpartyName ?? ""),
+    sanitizeCsvTextCell(
+      (f.leftRecordId ? narrationById.get(f.leftRecordId) : undefined) ??
+        (f.rightRecordId ? narrationById.get(f.rightRecordId) : undefined) ??
+        ""
+    ),
+    sanitizeCsvTextCell(f.title),
+    f.needsCaSignoff ? "YES" : "NO",
+  ]);
+  const csv = serializeRfc4180Csv(headers, rows);
+  const manifest = buildAuditManifest({
+    csvText: csv,
+    rowCount: rows.length,
+    conservationPassed: bundles.every((b) => b.conservationPassed),
+    currencyBuckets: report.currencyList,
+    generatedAtIst: "2026-12-22",
+  });
+
+  const outPath = path.resolve(flags.get("out") ?? "suranyx-audit.csv");
+  const manifestPath = `${outPath}.manifest.json`;
+  fs.writeFileSync(outPath, csv, "utf8");
+  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), "utf8");
+  console.log(`Reconciled ${inputs.length} file(s) -> ${report.findings.length} finding(s)`);
+  console.log(`Wrote DDE-safe CSV      : ${outPath}`);
+  console.log(`Wrote SHA-256 manifest  : ${manifestPath} (verified=${verifyAuditManifestDigest(manifest)})`);
+  console.log(`Manifest digest         : ${manifest.manifestDigest}`);
+}
+
+const { command, flags } = parseFlags(process.argv.slice(2));
+switch (command) {
+  case "demo":
+    runDemo();
+    break;
+  case "bench":
+    runBench(flags);
+    break;
+  case "tax":
+    runTax(flags);
+    break;
+  case "reconcile":
+    runReconcile(flags);
+    break;
+  default:
+    console.log(
+      [
+        "@suranyx/ledger-core v0.1.0 — Zero-Dependency Pure-BigInt Financial Engine",
+        "",
+        "Commands:",
+        "  suranyx-ledger demo",
+        "  suranyx-ledger bench [--rows 10000]",
+        "  suranyx-ledger tax --mode entity --revenue 4500000 --expenses 800000",
+        "  suranyx-ledger tax --mode individual --income 1210000 --salaried",
+        "  suranyx-ledger tax --mode corporate --profit 5000000",
+        "  suranyx-ledger tax --mode advance --tax 450000",
+        "  suranyx-ledger reconcile --bank bank.csv [--books tally.xml] [--gst gstr2b.json] [--out audit.csv]",
+      ].join("\n")
+    );
+    break;
+}

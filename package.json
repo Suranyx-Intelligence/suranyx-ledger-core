@@ -1,0 +1,78 @@
+{
+  "name": "@suranyx/ledger-core",
+  "version": "0.1.0",
+  "description": "Zero-dependency pure-BigInt financial ingestion, hostile-file parser guards, O(N) 3-way reconciliation, Excel DDE formula shield, and browser-safe Tax Year 2026–27 (Income-tax Act, 2025) engine.",
+  "author": "Suranyx Engineering <engineering@suranyx.com>",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./tax": {
+      "types": "./dist/tax/index.d.ts",
+      "import": "./dist/tax/index.js"
+    }
+  },
+  "bin": {
+    "suranyx-ledger": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "keywords": [
+    "bigint",
+    "fintech",
+    "reconciliation",
+    "accounting",
+    "ledger",
+    "iso20022",
+    "camt053",
+    "mt940",
+    "mercury",
+    "wise",
+    "stripe",
+    "tally",
+    "gst",
+    "gstr2b",
+    "indian-tax",
+    "income-tax-act-2025",
+    "csv-injection",
+    "zero-dependencies",
+    "typescript"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Suranyx-Intelligence/suranyx-ledger-core.git"
+  },
+  "homepage": "https://github.com/Suranyx-Intelligence/suranyx-ledger-core#readme",
+  "bugs": {
+    "url": "https://github.com/Suranyx-Intelligence/suranyx-ledger-core/issues"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --maxWorkers=2",
+    "verify:release": "node scripts/verify-clean-release.mjs",
+    "demo": "node dist/cli.js demo",
+    "bench": "node dist/cli.js bench",
+    "tax": "node dist/cli.js tax"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

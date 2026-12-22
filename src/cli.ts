@@ -5,6 +5,7 @@
  * Commands:
  *   suranyx-ledger demo
  *   suranyx-ledger bench [--rows 10000]
+ *   suranyx-ledger mcp
  *   suranyx-ledger tax --mode entity|individual|corporate|advance [options]
  *   suranyx-ledger reconcile --bank bank.csv [--books tally.xml] [--gst gstr2b.json] [--out audit.csv]
  */
@@ -22,6 +23,7 @@ import {
   serializeRfc4180Csv,
 } from "./export/csvFormulaGuard.js";
 import { ingestFinancialDocument } from "./ingestFinancialDocument.js";
+import { startMcpStdioServer } from "./mcp/server.js";
 import { reconcileThreeWay } from "./reconciliation/threeWayReconciler.js";
 import {
   createMoneyMinor,
@@ -497,6 +499,9 @@ switch (command) {
   case "bench":
     runBench(flags);
     break;
+  case "mcp":
+    await startMcpStdioServer();
+    break;
   case "tax":
     runTax(flags);
     break;
@@ -511,6 +516,7 @@ switch (command) {
         "Commands:",
         "  suranyx-ledger demo",
         "  suranyx-ledger bench [--rows 10000]",
+        "  suranyx-ledger mcp",
         "  suranyx-ledger tax --mode entity --revenue 4500000 --expenses 800000",
         "  suranyx-ledger tax --mode individual --income 1210000 --salaried",
         "  suranyx-ledger tax --mode corporate --profit 5000000",

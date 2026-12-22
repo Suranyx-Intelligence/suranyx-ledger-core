@@ -1,7 +1,7 @@
 {
   "name": "@suranyx/ledger-core",
   "version": "0.1.0",
-  "description": "Zero-dependency pure-BigInt financial ingestion, hostile-file parser guards, O(N) 3-way reconciliation, Excel DDE formula shield, and browser-safe Tax Year 2026–27 (Income-tax Act, 2025) engine.",
+  "description": "Zero-dependency pure-BigInt financial engine, hostile-file parser firewall, O(N) 3-way reconciler, Excel DDE shield, stdio MCP server for AI agents, and browser-safe Income-tax Act 2025 engine.",
   "author": "Suranyx Engineering <engineering@suranyx.com>",
   "license": "MIT",
   "type": "module",
@@ -19,6 +19,10 @@
     "./tax": {
       "types": "./dist/tax/index.d.ts",
       "import": "./dist/tax/index.js"
+    },
+    "./mcp": {
+      "types": "./dist/mcp/index.d.ts",
+      "import": "./dist/mcp/index.js"
     }
   },
   "bin": {
@@ -31,6 +35,11 @@
     "CHANGELOG.md"
   ],
   "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "ai-agents",
+    "claude-code",
+    "cursor",
     "bigint",
     "fintech",
     "reconciliation",
@@ -66,6 +75,7 @@
     "verify:release": "node scripts/verify-clean-release.mjs",
     "demo": "node dist/cli.js demo",
     "bench": "node dist/cli.js bench",
+    "mcp": "node dist/cli.js mcp",
     "tax": "node dist/cli.js tax"
   },
   "dependencies": {},

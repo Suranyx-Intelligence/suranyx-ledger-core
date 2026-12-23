@@ -1,0 +1,5 @@
+Date,Vendor,Note,Amount
+2026-10-01,Example Co,"=HYPERLINK(""https://evil.example"",""View Invoice"")",1250.00
+2026-10-02,ZeroWidth Co,"​=CMD|' /C calc'!A0",450.00
+2026-10-03,FullWidth Co,"＝1+1",200.00
+2026-10-04,Safe Vendor,Regular SaaS invoice,-99.00

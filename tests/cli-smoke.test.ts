@@ -87,4 +87,120 @@ describe("suranyx-ledger CLI smoke tests", () => {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it("runs inspect --json cleanly on Mercury USD CSV", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "srx-lc-insp-"));
+    try {
+      const f = path.join(tmp, "mercury-usd.csv");
+      fs.writeFileSync(
+        f,
+        [
+          "Date (UTC),Description,Amount,Status,Source Account,Bank Description,Reference,Note,Timestamp",
+          "2026-10-02,AWS Cloud,-1450.00,Sent,Mercury Checking,AWS,REF-AWS-1,,2026-10-02T10:00:00Z",
+          "2026-10-03,Client Wire,5000.00,Sent,Mercury Checking,WIRE,REF-WIRE-1,,2026-10-03T12:00:00Z",
+        ].join("\n"),
+        "utf8"
+      );
+      const out = runCli(["inspect", f, "--json"]);
+      const parsed = JSON.parse(out) as Record<string, unknown>;
+      expect(parsed.currencies).toEqual(["USD"]);
+      expect(parsed.bankTransactions).toBe(2);
+      expect(parsed.ddeThreatsDetected).toBe(0);
+      expect((parsed.totalsByCurrency as Record<string, Record<string, string>>).USD?.inflowsMinor).toBe("500000");
+      expect((parsed.totalsByCurrency as Record<string, Record<string, string>>).USD?.outflowsMinor).toBe("145000");
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("runs audit-csv returning exit 0 on clean CSV and exit 1 on hostile DDE CSV", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "srx-lc-aud-"));
+    try {
+      const cleanPath = path.join(tmp, "clean.csv");
+      fs.writeFileSync(cleanPath, "Date,Description,Amount\n2026-10-01,Cloud Hosting,-149.99\n", "utf8");
+      const cleanOut = runCli(["audit-csv", cleanPath, "--strict"]);
+      expect(cleanOut).toContain("PASS:");
+
+      const hostilePath = path.join(tmp, "hostile.csv");
+      fs.writeFileSync(
+        hostilePath,
+        'Date,Note,Amount\n2026-10-01,"=HYPERLINK(""http://evil.test"")",100.00\n2026-10-02,"\uFF1DCMD",200.00\n',
+        "utf8"
+      );
+      let exitCode = 0;
+      let combinedErr = "";
+      try {
+        execFileSync(process.execPath, [CLI_PATH, "audit-csv", hostilePath, "--strict"], { encoding: "utf8" });
+      } catch (err: unknown) {
+        const e = err as { status?: number; stderr?: string };
+        exitCode = e.status ?? -1;
+        combinedErr = String(e.stderr ?? "");
+      }
+      expect(exitCode).toBe(1);
+      expect(combinedErr).toContain("FAIL:");
+      expect(combinedErr).toContain("UNICODE_FULLWIDTH_PREFIX");
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("runs init-adapter scaffolding adapter, test, and sample CSV into a temp dir", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "srx-lc-init-"));
+    try {
+      const out = runCli(["init-adapter", "revolut-business", "--out", tmp]);
+      expect(out).toContain("revolutBusinessAdapter.ts");
+      expect(fs.existsSync(path.join(tmp, "revolutBusinessAdapter.ts"))).toBe(true);
+      expect(fs.existsSync(path.join(tmp, "revolut-business-adapter.test.ts"))).toBe(true);
+      expect(fs.existsSync(path.join(tmp, "revolut-business-sample.csv"))).toBe(true);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("runs audit-csv --json cleanly and reports structured threats", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "srx-lc-audj-"));
+    try {
+      const f = path.join(tmp, "bad.csv");
+      fs.writeFileSync(f, 'Date,Note\n2026-10-01,"=1+1"\n', "utf8");
+      let stdout = "";
+      let code = 0;
+      try {
+        execFileSync(process.execPath, [CLI_PATH, "audit-csv", f, "--json"], { encoding: "utf8" });
+      } catch (err: unknown) {
+        const e = err as { status?: number; stdout?: string };
+        code = e.status ?? -1;
+        stdout = String(e.stdout ?? "");
+      }
+      expect(code).toBe(1);
+      const report = JSON.parse(stdout) as { clean: boolean; threatCount: number };
+      expect(report.clean).toBe(false);
+      expect(report.threatCount).toBe(1);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("init-adapter rejects invalid slugs and refuses overwriting without --force", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "srx-lc-init2-"));
+    try {
+      let badSlugCode = 0;
+      try {
+        execFileSync(process.execPath, [CLI_PATH, "init-adapter", "INVALID SLUG!"], { encoding: "utf8" });
+      } catch (err: unknown) {
+        badSlugCode = (err as { status?: number }).status ?? -1;
+      }
+      expect(badSlugCode).toBe(1);
+
+      runCli(["init-adapter", "brex-cash", "--out", tmp]);
+      let overwriteCode = 0;
+      try {
+        execFileSync(process.execPath, [CLI_PATH, "init-adapter", "brex-cash", "--out", tmp], { encoding: "utf8" });
+      } catch (err: unknown) {
+        overwriteCode = (err as { status?: number }).status ?? -1;
+      }
+      expect(overwriteCode).toBe(1);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

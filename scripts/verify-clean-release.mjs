@@ -60,11 +60,21 @@ for (const abs of files) {
   if (MACHINE_PATH_RE.test(text)) errors.push(`MACHINE_PATH match in ${rel}`);
   if (PERSONAL_ID_RE.test(text)) errors.push(`PERSONAL_ID match in ${rel}`);
   if (PRIVATE_INTERNAL_RE.test(text)) errors.push(`PRIVATE_INTERNAL match in ${rel}`);
-  if (rel.startsWith("src/tax/")) {
-    if (/node:/i.test(text)) errors.push(`node:* import inside browser-safe ${rel}`);
+  if (rel.startsWith("src/tax/") || rel.startsWith("src/ledger/")) {
     const stripped = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+    if (/node:/i.test(stripped)) errors.push(`node:* import inside browser-safe ${rel}`);
     if (/\bMath\./.test(stripped)) errors.push(`Math.* call inside pure-BigInt ${rel}`);
   }
+}
+
+// 2b. Scan sibling LAUNCH_KIT.md if present in release folder
+const launchKitPath = path.resolve(ROOT, "..", "LAUNCH_KIT.md");
+if (fs.existsSync(launchKitPath)) {
+  const lk = fs.readFileSync(launchKitPath, "utf8");
+  if (SECRET_RE.test(lk)) errors.push("SECRET match in ../LAUNCH_KIT.md");
+  if (MACHINE_PATH_RE.test(lk)) errors.push("MACHINE_PATH match in ../LAUNCH_KIT.md");
+  if (PERSONAL_ID_RE.test(lk)) errors.push("PERSONAL_ID match in ../LAUNCH_KIT.md");
+  if (PRIVATE_INTERNAL_RE.test(lk)) errors.push("PRIVATE_INTERNAL match in ../LAUNCH_KIT.md");
 }
 
 // 3. If initialized as a git repo, enforce non-personal repo-local author/email
@@ -90,4 +100,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`ALL_LEAK_CHECKS_PASS (scanned ${files.length} files, dependencies={}, src/tax browser-safe=true)`);
+console.log(`ALL_LEAK_CHECKS_PASS (scanned ${files.length} files, dependencies={}, src/tax + src/ledger browser-safe=true)`);

@@ -51,6 +51,9 @@ export { paymentGatewaySettlementAdapter } from "./adapters/gateways/paymentGate
 // O(N) 3-Way Cross-Source Reconciliation Engine
 export * from "./reconciliation/threeWayReconciler.js";
 
+// Browser-Safe Pure-BigInt Double-Entry Ledger Kernel
+export * from "./ledger/index.js";
+
 // Pure-BigInt Tax Year 2026–27 Engine (explicit non-overlapping re-exports to prevent TS2308 on mulPercentHalfUp)
 export * from "./tax/taxCalculatorEngine.js";
 export {

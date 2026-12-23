@@ -1,7 +1,7 @@
 {
   "name": "@suranyx/ledger-core",
   "version": "0.1.0",
-  "description": "Zero-dependency pure-BigInt financial engine, hostile-file parser firewall, O(N) 3-way reconciler, Excel DDE shield, stdio MCP server for AI agents, and browser-safe Income-tax Act 2025 engine.",
+  "description": "Zero-dependency pure-BigInt double-entry ledger, hostile-file parser firewall, O(N) 3-way reconciler, Excel DDE shield, CLI dev tool, stdio MCP server for AI agents, and browser-safe Income-tax Act 2025 engine.",
   "author": "Suranyx Engineering <engineering@suranyx.com>",
   "license": "MIT",
   "type": "module",
@@ -15,6 +15,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./ledger": {
+      "types": "./dist/ledger/index.d.ts",
+      "import": "./dist/ledger/index.js"
     },
     "./tax": {
       "types": "./dist/tax/index.d.ts",
@@ -40,6 +44,10 @@
     "ai-agents",
     "claude-code",
     "cursor",
+    "double-entry",
+    "ledger-engine",
+    "devtools",
+    "cli",
     "bigint",
     "fintech",
     "reconciliation",
@@ -75,7 +83,10 @@
     "verify:release": "node scripts/verify-clean-release.mjs",
     "demo": "node dist/cli.js demo",
     "bench": "node dist/cli.js bench",
+    "inspect": "node dist/cli.js inspect",
+    "audit:csv": "node dist/cli.js audit-csv",
     "mcp": "node dist/cli.js mcp",
+    "new:adapter": "node dist/cli.js init-adapter",
     "tax": "node dist/cli.js tax"
   },
   "dependencies": {},

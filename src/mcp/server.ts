@@ -23,9 +23,16 @@ import {
 import { ingestFinancialDocument } from "../ingestFinancialDocument.js";
 import {
   buildAuditManifest,
+  computeSha256Hex,
   verifyAuditManifestDigest,
   type SignedAuditManifest,
 } from "../internal/auditManifest.js";
+import {
+  LedgerImbalanceError,
+  createLedger,
+  type LedgerAccountType,
+  type LedgerSide,
+} from "../ledger/index.js";
 import { PARSER_BOMB_LIMITS } from "../internal/parserBombGuards.js";
 import { parseCsvRowsLinear } from "../parsers/safeTextParsers.js";
 import { reconcileThreeWay } from "../reconciliation/threeWayReconciler.js";
@@ -104,6 +111,40 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
         },
       },
       required: ["value"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "verify_double_entry_journal",
+    description:
+      "Validate an AI-agent-proposed double-entry journal entry using the pure-BigInt ledger kernel. Catches imbalanced debits/credits per ISO-4217 currency, returns exact driftMinor, and seals valid entries with a SHA-256 digest.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        description: { type: "string", description: "Journal entry narration/description." },
+        postedAtIso: { type: "string", description: "ISO timestamp (default '2026-12-23T00:00:00Z')." },
+        idempotencyKey: { type: "string", description: "Optional idempotency key." },
+        lines: {
+          type: "array",
+          description: "Posting lines (at least 2). amountMinor must be a positive integer decimal string.",
+          items: {
+            type: "object",
+            properties: {
+              accountCode: { type: "string" },
+              accountType: {
+                type: "string",
+                enum: ["ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE"],
+              },
+              side: { type: "string", enum: ["DEBIT", "CREDIT"] },
+              amountMinor: { type: "string" },
+              currency: { type: "string" },
+            },
+            required: ["accountCode", "side", "amountMinor", "currency"],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ["lines"],
       additionalProperties: false,
     },
   },
@@ -269,6 +310,87 @@ function executeParseMoneyExact(args: Record<string, unknown>) {
     plain: formatMoneyMinorPlain(parsed),
     exactBigInt: true,
   });
+}
+
+function executeVerifyDoubleEntryJournal(args: Record<string, unknown>) {
+  if (!Array.isArray(args.lines) || args.lines.length < 2) {
+    return callToolError("Parameter 'lines' must be an array containing at least 2 journal posting lines.");
+  }
+  const ledger = createLedger({ hashFn: computeSha256Hex });
+  const parsedLines: Array<{
+    accountCode: string;
+    side: LedgerSide;
+    amountMinor: bigint;
+    currency: string;
+  }> = [];
+
+  for (let i = 0; i < args.lines.length; i += 1) {
+    const raw = args.lines[i];
+    if (!isRecord(raw)) {
+      return callToolError(`Line ${i + 1} must be an object.`);
+    }
+    const accountCode = typeof raw.accountCode === "string" ? raw.accountCode.trim() : "";
+    const currency = typeof raw.currency === "string" ? raw.currency.trim().toUpperCase() : "";
+    const side = raw.side === "DEBIT" || raw.side === "CREDIT" ? raw.side : null;
+    const rawAmt = typeof raw.amountMinor === "string" ? raw.amountMinor.trim() : "";
+    const validTypes = new Set(["ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE"]);
+    const accountType: LedgerAccountType =
+      typeof raw.accountType === "string" && validTypes.has(raw.accountType)
+        ? (raw.accountType as LedgerAccountType)
+        : "ASSET";
+
+    if (!accountCode || !currency || !side || !/^\d+$/.test(rawAmt)) {
+      return callToolError(
+        `Line ${i + 1} requires non-empty accountCode, ISO currency, side ('DEBIT'|'CREDIT'), and positive integer string amountMinor.`
+      );
+    }
+    const amountMinor = BigInt(rawAmt);
+    if (!ledger.getAccount(accountCode)) {
+      ledger.defineAccount({
+        code: accountCode,
+        name: `Account ${accountCode}`,
+        type: accountType,
+        currency,
+      });
+    }
+    parsedLines.push({ accountCode, side, amountMinor, currency });
+  }
+
+  try {
+    const entry = ledger.postEntry({
+      idempotencyKey:
+        typeof args.idempotencyKey === "string" && args.idempotencyKey.trim()
+          ? args.idempotencyKey.trim()
+          : "mcp-journal-check",
+      postedAtIso:
+        typeof args.postedAtIso === "string" && args.postedAtIso.trim()
+          ? args.postedAtIso.trim()
+          : "2026-12-23T00:00:00Z",
+      description:
+        typeof args.description === "string" && args.description.trim()
+          ? args.description.trim()
+          : "MCP agent journal validation",
+      lines: parsedLines,
+    });
+    return callToolText({
+      balanced: true,
+      driftMinor: "0",
+      entryHash: entry.entryHash,
+      trialBalance: ledger.getTrialBalance(),
+    });
+  } catch (err) {
+    if (err instanceof LedgerImbalanceError) {
+      return callToolText({
+        balanced: false,
+        currency: err.currency,
+        debitsMinor: err.debitsMinor.toString(),
+        creditsMinor: err.creditsMinor.toString(),
+        driftMinor: err.driftMinor.toString(),
+        error: err.message,
+      });
+    }
+    return callToolError(err instanceof Error ? err.message : "Journal validation failed.");
+  }
 }
 
 function executeReconcileThreeWay(args: Record<string, unknown>) {
@@ -591,6 +713,8 @@ export function handleMcpMessage(message: unknown): JsonRpcResponse | null {
         switch (toolName) {
           case "parse_money_exact":
             return { jsonrpc: "2.0", id, result: executeParseMoneyExact(args) };
+          case "verify_double_entry_journal":
+            return { jsonrpc: "2.0", id, result: executeVerifyDoubleEntryJournal(args) };
           case "reconcile_three_way":
             return { jsonrpc: "2.0", id, result: executeReconcileThreeWay(args) };
           case "sanitize_csv_dde":

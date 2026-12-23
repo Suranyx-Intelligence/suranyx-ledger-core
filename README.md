@@ -1,30 +1,48 @@
 <p align="center">
-  <img src="./assets/hero-banner.svg" alt="@suranyx/ledger-core — Zero-dependency pure-BigInt financial engine and MCP server" width="100%" />
+  <img src="./assets/hero-banner.svg" alt="@suranyx/ledger-core — Zero-dependency pure-BigInt double-entry ledger, reconciler, CLI and MCP server" width="100%" />
 </p>
 
 <p align="center">
   <a href="./.github/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-Node%2020%20%7C%2022-0B0E14?style=flat-square" alt="CI Node 20 and 22" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-22C55E?style=flat-square" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/dependencies-0-2563EB?style=flat-square" alt="0 Runtime Dependencies" />
-  <img src="https://img.shields.io/badge/MCP-Ready%20(5%20Tools)-7C3AED?style=flat-square" alt="MCP Server Ready" />
+  <img src="https://img.shields.io/badge/MCP-Ready%20(6%20Tools)-7C3AED?style=flat-square" alt="MCP Server Ready" />
   <img src="https://img.shields.io/badge/math-pure%20BigInt-0F172A?style=flat-square" alt="Pure BigInt" />
-  <img src="https://img.shields.io/badge/tests-231%20passed-16A34A?style=flat-square" alt="231 Tests Passed" />
+  <img src="https://img.shields.io/badge/tests-256%20passed-16A34A?style=flat-square" alt="256 Tests Passed" />
+  <a href="https://codespaces.new/Suranyx-Intelligence/suranyx-ledger-core"><img src="https://img.shields.io/badge/Open%20in-Codespaces-1F2937?style=flat-square" alt="Open in GitHub Codespaces" /></a>
 </p>
 
 <p align="center">
   <strong>Stop AI Agents &amp; IEEE-754 Floats From Hallucinating Money.</strong><br />
-  Zero-dependency pure-<code>BigInt</code> ingestion, hostile-file parser firewall, <code>O(N)</code> 3-way reconciliation (<code>10,000</code> rows in <code>187.43 ms</code>), Excel DDE shield, browser-safe Income-tax Act 2025 engine, and a built-in stdio MCP server for Claude Code, Cursor, Antigravity &amp; OpenAI Agents.
+  Zero-dependency pure-<code>BigInt</code> double-entry ledger (<code>./ledger</code>), hostile-file parser firewall, <code>O(N)</code> 3-way reconciliation (<code>10,000</code> rows in <code>251.69 ms</code>), Excel DDE CI gate (<code>audit-csv</code>), browser-safe Income-tax Act 2025 engine (<code>./tax</code>), and a 6-tool stdio MCP server (<code>./mcp</code>) for Claude Code, Cursor, Windsurf &amp; Antigravity.
 </p>
 
 <p align="center">
-  <img src="./assets/terminal-demo.svg" alt="suranyx-ledger CLI benchmark, Tax Year 2026-27 optimizer, and MCP stdio output" width="100%" />
+  <img src="./assets/terminal-demo.svg" alt="suranyx-ledger CLI benchmark, DDE audit gate, Tax Year 2026-27 optimizer, and 6-tool MCP output" width="100%" />
 </p>
 
 ---
 
-## 1-Line MCP Setup (Claude Desktop, Cursor, Antigravity)
+## 30-Second Developer Toolkit
 
-Add `@suranyx/ledger-core` as a zero-dependency local stdio MCP server so AI agents compute exact integer money math instead of guessing:
+```bash
+# 1. Start zero-dep stdio MCP server (Claude Code / Cursor / Windsurf / Antigravity)
+npx -y @suranyx/ledger-core mcp
+
+# 2. Inspect any bank CSV, Tally XML, GSTR-2B JSON, camt.053, MT940 or OFX (pipe to jq!)
+npx @suranyx/ledger-core inspect examples/samples/mercury-usd.csv --json
+
+# 3. CI/CD Excel DDE formula-injection security gate (exit code 1 on threats)
+npx @suranyx/ledger-core audit-csv examples/samples/hostile-dde.csv --strict
+
+# 4. Run 10,000-row O(N) benchmark (5,000 bank + 4,500 books + 500 GST) + Float vs BigInt proof
+npx @suranyx/ledger-core bench
+
+# 5. Pure-BigInt Tax Year 2026–27 (Income-tax Act, 2025) 4-way Entity Optimizer
+npx @suranyx/ledger-core tax --revenue 4500000 --expenses 800000 --mode entity
+```
+
+### 1-Line MCP Config (Claude Desktop, Cursor, Windsurf, Antigravity)
 
 ```json
 {
@@ -37,151 +55,90 @@ Add `@suranyx/ledger-core` as a zero-dependency local stdio MCP server so AI age
 }
 ```
 
-### 5 Built-In Deterministic MCP Tools
-| Tool | Purpose |
+| MCP Tool | Purpose |
 |---|---|
 | `parse_money_exact` | Parses messy global/Indian strings (`"₹(45,000.00)"`, `"$1,234.56"`, `"1.5e4"`) into exact `BigInt` minor units. |
-| `reconcile_three_way` | Ingests bank CSV (`Mercury`, `Wise`, `Chase`, `HDFC`/`ICICI`/`SBI`, `camt.053`, `MT940`, `OFX`) + books (`Tally XML`, `Zoho`, `QBO`, `Xero`, `Stripe`, `Razorpay`) + optional `GSTR-2B` JSON with `0n` conservation. |
-| `sanitize_csv_dde` | Neutralizes Excel/Sheets DDE formula injection (`=CMD`, `+1+1`, `@SUM`, full-width `＝HYPERLINK`, zero-width & bidi obfuscation). |
-| `calculate_tax_2026` | Pure-`BigInt` Tax Year 2026–27 (Income-tax Act, 2025 + Finance Act, 2026): Entity Optimizer, Individual New vs Old (Sec 157 marginal relief), Corporate Sec 200 vs `14%` MAT, and Advance Tax `234B`/`234C` (`Indicative — Needs CA Review`). |
-| `verify_audit_manifest` | Builds or verifies canonical JSON `SHA-256` tamper-evident digests over CSV audit exports. |
-
-*(Strictly read-only & local over stdio using `node:readline` — zero network calls, zero telemetry, zero stdout pollution. Also importable programmatically via `@suranyx/ledger-core/mcp`.)*
+| `verify_double_entry_journal` | Validates agent-proposed journal entries (`debits === credits` per ISO-4217 currency) and seals valid entries with SHA-256. |
+| `reconcile_three_way` | Ingests bank CSV + books + optional GSTR-2B JSON and runs `O(N)` 3-way reconciliation with `0n` drift. |
+| `sanitize_csv_dde` | Neutralizes ASCII, zero-width, bidi & full-width Unicode Excel DDE formula payloads. |
+| `calculate_tax_2026` | Tax Year 2026–27 Entity Optimizer, Individual New vs Old (Sec 157), Corporate Sec 200 vs `14%` MAT, and Advance Tax `234B`/`234C` (`Indicative — Needs CA Review`). |
+| `verify_audit_manifest` | Builds or verifies canonical JSON `SHA-256` tamper-evident digests. |
 
 ---
 
-## Why `@suranyx/ledger-core`?
+## Browser-Safe Immutable Double-Entry Ledger (`@suranyx/ledger-core/ledger`)
+
+Zero `node:*` imports. Zero `Math.*`. Runs identically in Node.js, browsers, Cloudflare Workers, Vercel Edge, Deno, and Bun:
+
+```ts
+import { createLedger, fromJsonSnapshot } from "@suranyx/ledger-core/ledger";
+
+const ledger = createLedger();
+ledger.defineAccount({ code: "1000", name: "Cash INR", type: "ASSET", currency: "INR" });
+ledger.defineAccount({ code: "4000", name: "SaaS Revenue", type: "REVENUE", currency: "INR" });
+
+ledger.postEntry({
+  idempotencyKey: "inv-2026-01",
+  postedAtIso: "2026-10-01T10:00:00+05:30",
+  description: "Client retainer",
+  lines: [
+    { accountCode: "1000", side: "DEBIT", amountMinor: 100_000_00n, currency: "INR" },
+    { accountCode: "4000", side: "CREDIT", amountMinor: 100_000_00n, currency: "INR" },
+  ],
+});
+
+const restored = fromJsonSnapshot(ledger.toJsonString()); // BigInt-safe JSON round-trip
+console.log(restored.getTrialBalance().isBalanced);      // true (driftMinor === 0n)
+```
+
+*(Need SHA-256 tamper-evident hash chaining in Node.js? Pass `{ hashFn: computeSha256Hex }` and verify via `verifyLedgerChainSha256(ledger.listEntries())`.)*
+
+---
+
+## Fork & Add Your Bank Adapter in 2 Minutes
+
+```bash
+git clone https://github.com/Suranyx-Intelligence/suranyx-ledger-core.git
+cd suranyx-ledger-core
+npm ci && npm run build && npm test
+
+# Scaffold adapter, unit test & synthetic sample CSV in 1 second:
+npm run new:adapter revolut-business -- --out src/adapters/bank
+```
+
+- Open the **zero-backend browser playground** at [`docs/playground/index.html`](./docs/playground/index.html) (or enable GitHub Pages to host it automatically via `.github/workflows/pages.yml`).
+- Explore [`ARCHITECTURE.md`](./ARCHITECTURE.md), runnable recipes in [`examples/`](./examples/), and synthetic sample files in [`examples/samples/`](./examples/samples/).
+
+---
+
+## Head-to-Head Comparison
 
 | Capability | `@suranyx/ledger-core` | Native JS `Number` | `decimal.js` / `dinero.js` | LLM Raw Math |
 |---|---|---|---|---|
-| Floating-point / rounding drift | **`0n` (pure `BigInt` minor units)** | IEEE-754 binary noise | Safe, higher bundle weight | Frequently hallucinates totals |
+| Floating-point / rounding drift | **`0n` (pure `BigInt`)** | IEEE-754 noise | Safe, heavier bundle | Hallucinates totals |
 | Runtime npm dependencies | **`0`** | `0` | `1+` | External API + tokens |
-| Built-in MCP stdio server | **5 tools (`./mcp`)** | None | None | N/A |
-| Global + Indian bank CSVs (Mercury, Wise, Chase, HDFC, ICICI, SBI, Kotak, Axis) | **Built-in auto-detect** | None | None | Fragile prompt parsing |
-| Gateways, ERP & Tax (Stripe, Razorpay, Cashfree, Tally XML `&#4;`, GSTR-2B, IMS, `camt.053`, `MT940`, OFX, QBO, Xero, SAF-T) | **Built-in** | None | None | Truncates / misreads rows |
-| `O(N)` 3-Way Reconciler (`10,000` rows) | **`187.43 ms` (`53,353 rows/sec`)** | DIY | DIY | Fails context limits |
-| Hostile-file guards + Excel DDE shield (ASCII + full-width Unicode + bidi) | **Built-in** | None | None | Rarely caught |
-| Tamper-evident canonical SHA-256 manifest | **Built-in** | DIY | None | Non-deterministic |
-| Browser-safe Tax Year 2026–27 engine (`./tax`) | **Built-in (`0` `node:*`, `0` `Math.*`)** | None | None | Stale / hallucinated slabs |
+| Immutable Double-Entry Ledger (`./ledger`) | **Built-in (hash-chainable)** | DIY | DIY | None |
+| Built-in MCP stdio server (`./mcp`) | **6 tools** | None | None | N/A |
+| Everyday CLI (`inspect`, `audit-csv`, `init-adapter`, `bench`, `tax`) | **Built-in** | None | None | None |
+| Global + India parsers (Mercury, Wise, Chase, Stripe, Razorpay, `camt.053`, `MT940`, OFX, QBO, Xero, SAF-T, HDFC/ICICI/SBI/Kotak/Axis, Tally XML, GSTR-2B) | **Built-in** | None | None | Truncates / misreads |
+| `O(N)` 3-Way Reconciler (`10,000` rows) | **`251.69 ms` (`39,731 rows/sec`)** | DIY | DIY | Fails context limits |
+| Hostile-file guards + Excel DDE shield (ASCII + full-width + bidi) | **Built-in (CI exit `1`)** | None | None | Rarely caught |
+| Browser-safe Tax Year 2026–27 engine (`./tax`) | **Built-in (`0` `node:*`, `0` `Math.*`)** | None | None | Stale / hallucinated |
 
 ---
 
 ## Measured Benchmark (`node dist/cli.js bench`)
 
-Measured on Windows, Node.js, zero runtime dependencies (run `npx suranyx-ledger bench --rows 10000` to reproduce on your machine):
-
 - **Rows processed:** `10,000` (**`5,000` bank + `4,500` books + `500` GST**)
-- **Elapsed time:** **`187.43 ms`** idle (**`53,353 rows/sec`**; `212.04 ms` typical warm run)
-- **Matched count:** `4,500` | **Findings emitted:** `5,025`
+- **Elapsed time:** **`251.69 ms`** (**`39,731 rows/sec`**) | **Matched:** `4,500` | **Findings:** `5,025`
 - **Conservation drift:** **`0n`** (`EXACT ZERO DRIFT`)
 - **Float vs. `BigInt` (`3,000` fractional rows + `18%` GST):**
-  - JS `Number` float (unrounded IEEE-754 accumulation): `38012.5199999998` (`abs drift = 3.4800000002` vs. statutory line-item half-up rounding)
-  - Pure `BigInt` (line-item half-up minor units): **`38016.00`** (`drift = 0n`)
-- **Standalone test suite:** **`231 passed / 0 failed / 0 skipped`** (`6` suites incl. MCP stdio subprocess + global bank adapters)
+  - JS `Number` float: `38012.5199999998` (`abs drift = 3.4800000002` vs. statutory line-item half-up rounding)
+  - Pure `BigInt`: **`38016.00`** (`drift = 0n`)
+- **Test suite:** **`256 passed / 0 failed / 0 skipped`** (`7` files: golden, global banks, tax, reconciler, double-entry ledger, MCP stdio, CLI)
 
----
+## Disclaimer & License
 
-## 30-Second CLI Quickstart
-
-```bash
-# 1. Start zero-dep MCP server over stdio (Claude Code / Cursor / Antigravity)
-npx -y @suranyx/ledger-core mcp
-
-# 2. Synthetic multi-currency (USD/INR) + DDE shield + 4-way Entity Optimizer
-npx suranyx-ledger demo
-
-# 3. Exact 10,000-row (5,000 bank + 4,500 books + 500 GST) O(N) benchmark + Float vs BigInt proof
-npx suranyx-ledger bench --rows 10000
-
-# 4. Tax Year 2026-27 (Income-tax Act, 2025) CLI calculator
-npx suranyx-ledger tax --revenue 4500000 --expenses 800000 --mode entity
-npx suranyx-ledger tax --mode individual --income 1210000 --salaried false
-npx suranyx-ledger tax --mode corporate --profit 5000000
-npx suranyx-ledger tax --mode advance --tax 450000
-
-# 5. Reconcile local bank CSV + Tally XML + GSTR-2B JSON -> DDE-safe CSV + SHA-256 manifest
-npx suranyx-ledger reconcile --bank bank.csv --books tally.xml --gst gstr2b.json --out audit.csv
-```
-
----
-
-## 3 Copy-Paste TypeScript Recipes
-
-### Recipe 1: Parse Mercury, Wise Multi-Currency & Chase Business CSVs
-
-```ts
-import { ingestFinancialDocument, reconcileThreeWay } from "@suranyx/ledger-core";
-
-const mercury = ingestFinancialDocument(mercuryCsv, { fileName: "mercury-usd.csv" }); // USD cents, skips Pending/Failed
-const wise = ingestFinancialDocument(wiseCsv, { fileName: "wise-multi.csv" });       // Native USD/EUR/GBP/INR/SGD per row
-const chase = ingestFinancialDocument(chaseCsv, { fileName: "chase-us.csv" });       // MM/DD/YYYY auto-detected
-
-const report = reconcileThreeWay({ bundles: [mercury, wise, chase] });
-console.log(report.currencyList); // Isolated per ISO-4217 currency — zero cross-currency addition
-```
-
-### Recipe 2: Reconcile Indian Bank + Tally XML + GSTR-2B -> DDE-Safe Audit Pack
-
-```ts
-import {
-  ingestFinancialDocument,
-  reconcileThreeWay,
-  sanitizeCsvTextCell,
-  serializeRfc4180Csv,
-  buildAuditManifest,
-  verifyAuditManifestDigest,
-} from "@suranyx/ledger-core";
-
-const report = reconcileThreeWay({
-  bundles: [
-    ingestFinancialDocument(hdfcCsv, { fileName: "hdfc.csv" }),
-    ingestFinancialDocument(tallyXml, { fileName: "daybook.xml" }),
-    ingestFinancialDocument(gstr2bJson, { fileName: "gstr2b.json" }),
-  ],
-  includeMatchedFindings: true,
-});
-const csv = serializeRfc4180Csv(
-  ["Leg", "Kind", "Note"],
-  report.findings.map((f) => [f.leg, f.kind, sanitizeCsvTextCell(f.title)])
-);
-const manifest = buildAuditManifest({ csvText: csv, rowCount: report.findings.length, conservationPassed: true, currencyBuckets: report.currencyList, generatedAtIst: "2026-12-22" });
-console.log(verifyAuditManifestDigest(manifest)); // true
-```
-
-### Recipe 3: Browser-Safe Tax Year 2026–27 Engine (`@suranyx/ledger-core/tax`)
-
-Zero `node:*` imports. Zero `Math.*`. Safe in React, Vite, Next.js Client Components, Cloudflare Workers, and Deno.
-
-```ts
-import {
-  calculateIndividualTaxComparison,
-  compareEntityStructures,
-  formatInrPaise,
-} from "@suranyx/ledger-core/tax";
-
-const ind = calculateIndividualTaxComparison({ otherIncomePaise: 12_10_000_00n, isResident: true, isSalaried: false });
-console.log(formatInrPaise(ind.newRegime.totalTaxPaise)); // "₹10,400.00" (exact Sec 157 marginal relief)
-
-const opt = compareEntityStructures({ annualGrossRevenuePaise: 45_00_000_00n, annualBusinessExpensesPaise: 8_00_000_00n, category: "PROFESSION" });
-console.log(opt.bestStructureId); // "PROP_PRESUMPTIVE_SEC58"
-```
-
----
-
-## Global Bank & Tax Adapter Roadmap (PRs Welcome)
-
-| Adapter / Module | Status | Notes |
-|---|---|---|
-| Mercury (US), Wise Business (Multi-Currency), Chase Business (`MM/DD/YYYY`) | **Built-in** | Exact integer cents, status filtering, per-row ISO-4217 |
-| ISO 20022 `camt.053`, SWIFT `MT940`, OFX/QFX, QBO/IIF, Xero, OECD SAF-T | **Built-in** | Zero external XML/CSV packages |
-| HDFC, ICICI, SBI, Kotak, Axis, TallyPrime XML (`&#4;`), Zoho Books, GSTR-2B, IMS, Form 168 | **Built-in** | Preamble/Total skip, `b2ba`/`cdnr`/`cdnra`/`impg`/`impgsez` |
-| Stripe, Razorpay, Cashfree | **Built-in** | Fee + GST ITC reconciliation |
-| Revolut Business, Brex, Airwallex, PayPal Activity | **Open (`good first issue`)** | ~40 lines of pure-`BigInt` TS |
-| US LLC vs S-Corp (`./tax-us`), UK Ltd Salary/Dividend (`./tax-uk`) | **Open (`good first issue`)** | Browser-safe pure-`BigInt` subpaths |
-
-## Hostile-File Firewall & Disclaimer
-
-- **Limits:** 4 MB CSV/PDF cap, 25k rows, 64 cols, 32 XML depth, `DOCTYPE`/`ENTITY`/`SYSTEM`/`PUBLIC` XXE blocking, ZIP expansion caps, prompt-injection narration flagging, ASCII + Unicode full-width + bidi DDE neutralization.
-- **Tax Disclaimer:** All tax calculations are marked **`Indicative — Needs CA Review`** for planning and verification — not legal, audit, or tax-filing advice.
+All tax calculations are marked **`Indicative — Needs CA Review`** for planning and verification — not legal, audit, or tax-filing advice.
 
 MIT © 2026 Suranyx · Battle-tested inside [Suranyx](https://app.suranyx.com).

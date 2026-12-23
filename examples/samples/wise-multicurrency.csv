@@ -1,0 +1,5 @@
+TransferWise ID,Date,Amount,Currency,Description,Payment Reference,Running Balance,Exchange From,Exchange To,Total fees
+TRANSFER-101,01-10-2026,4500.00,USD,US Enterprise Client,INV-US-11,14500.00,,,0.00
+TRANSFER-102,02-10-2026,-1200.00,EUR,Berlin Design Studio,INV-EU-04,3800.00,,,4.50
+TRANSFER-103,03-10-2026,-450.00,GBP,London Legal Review,INV-UK-02,2100.00,,,2.10
+TRANSFER-104,04-10-2026,250000.00,INR,India Subsidiary Transfer,NEFT-IN-09,850000.00,,,0.00

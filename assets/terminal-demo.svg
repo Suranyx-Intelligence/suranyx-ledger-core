@@ -1,40 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="516" viewBox="0 0 1100 516" role="img" aria-label="suranyx-ledger CLI benchmark, Tax Year 2026-27 optimizer, and MCP stdio output">
-  <rect width="1100" height="516" rx="12" fill="#0B0E14"/>
-  <rect x="1" y="1" width="1098" height="514" rx="11" fill="none" stroke="#1F2937" stroke-width="2"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="532" viewBox="0 0 1100 532" role="img" aria-label="suranyx-ledger CLI benchmark, double-entry ledger, Tax Year 2026-27 optimizer, and 6-tool MCP stdio output">
+  <rect width="1100" height="532" rx="12" fill="#0B0E14"/>
+  <rect x="1" y="1" width="1098" height="530" rx="11" fill="none" stroke="#1F2937" stroke-width="2"/>
 
-  <!-- Window Chrome -->
   <rect x="1" y="1" width="1098" height="40" rx="11" fill="#111827"/>
   <rect x="1" y="28" width="1098" height="13" fill="#111827"/>
   <line x1="1" y1="41" x2="1099" y2="41" stroke="#1F2937" stroke-width="1"/>
   <circle cx="24" cy="21" r="6" fill="#EF4444"/>
   <circle cx="44" cy="21" r="6" fill="#F59E0B"/>
   <circle cx="64" cy="21" r="6" fill="#22C55E"/>
-  <text x="550" y="26" text-anchor="middle" fill="#94A3B8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13">suranyx-ledger — Node.js 20+ · Zero Runtime Deps · MCP Ready</text>
+  <text x="550" y="26" text-anchor="middle" fill="#94A3B8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13">suranyx-ledger — Node.js 20+ · Zero Runtime Deps · Double-Entry + MCP (6 Tools)</text>
 
-  <!-- Terminal Body -->
   <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5">
-    <text x="28" y="76" fill="#38BDF8">$ npx @suranyx/ledger-core bench</text>
-    <text x="28" y="100" fill="#E2E8F0">Rows processed   : 10,000 (5,000 bank + 4,500 books + 500 GST)</text>
-    <text x="28" y="122" fill="#4ADE80" font-weight="700">Elapsed time     : 187.43 ms   |   Throughput : 53,353 rows/sec</text>
-    <text x="28" y="144" fill="#E2E8F0">Matched count    : 4,500       |   Findings   : 5,025</text>
-    <text x="28" y="166" fill="#4ADE80">Conservation     : drift=0n (EXACT ZERO DRIFT)</text>
-    <text x="28" y="192" fill="#94A3B8">IEEE-754 Float vs Pure BigInt (3,000 fractional rows + 18% GST):</text>
-    <text x="28" y="214" fill="#F87171">  JS Number float: 38012.5199999998 (abs drift=3.4800000002 vs line-item half-up)</text>
-    <text x="28" y="236" fill="#4ADE80">  Pure BigInt    : 38016.00 (drift=0n)</text>
+    <text x="28" y="74" fill="#38BDF8">$ npx @suranyx/ledger-core bench</text>
+    <text x="28" y="98" fill="#E2E8F0">Rows processed   : 10,000 (5,000 bank + 4,500 books + 500 GST)</text>
+    <text x="28" y="120" fill="#4ADE80" font-weight="700">Elapsed time     : 251.69 ms   |   Throughput : 39,731 rows/sec</text>
+    <text x="28" y="142" fill="#E2E8F0">Matched count    : 4,500       |   Findings   : 5,025</text>
+    <text x="28" y="164" fill="#4ADE80">Conservation     : drift=0n (EXACT ZERO DRIFT)</text>
+    <text x="28" y="188" fill="#94A3B8">IEEE-754 Float vs Pure BigInt (3,000 fractional rows + 18% GST):</text>
+    <text x="28" y="210" fill="#F87171">  JS Number float: 38012.5199999998 (abs drift=3.4800000002)</text>
+    <text x="28" y="232" fill="#4ADE80">  Pure BigInt    : 38016.00 (drift=0n)</text>
 
-    <line x1="28" y1="258" x2="1072" y2="258" stroke="#1F2937" stroke-width="1"/>
+    <line x1="28" y1="254" x2="1072" y2="254" stroke="#1F2937" stroke-width="1"/>
 
-    <text x="28" y="284" fill="#38BDF8">$ npx @suranyx/ledger-core tax --revenue 4500000 --expenses 800000 --mode entity</text>
-    <text x="28" y="308" fill="#94A3B8">Tax Year 2026–27 · Income-tax Act, 2025 · Indicative — Needs CA Review</text>
-    <text x="28" y="332" fill="#4ADE80" font-weight="700">  #1 | Sole Prop — Presumptive (Sec 58 44ADA)    |    ₹2,73,000 |    ₹34,27,000 |     7.38%</text>
-    <text x="28" y="354" fill="#E2E8F0">  #2 | Private Limited (Sec 200 · 22%)           |    ₹6,10,324 |    ₹30,89,676 |    16.50%</text>
+    <text x="28" y="280" fill="#38BDF8">$ npx @suranyx/ledger-core audit-csv examples/samples/hostile-dde.csv --strict</text>
+    <text x="28" y="302" fill="#F87171">FAIL: hostile-dde.csv (3 threat(s) detected across 5 row(s))  [exit code 1]</text>
+    <text x="28" y="324" fill="#94A3B8">  row=2 col=3 [FORMULA_PREFIX] "=HYPERLINK(...)"  |  row=4 col=3 [UNICODE_FULLWIDTH_PREFIX] "＝1+1"</text>
 
-    <line x1="28" y1="376" x2="1072" y2="376" stroke="#1F2937" stroke-width="1"/>
+    <line x1="28" y1="346" x2="1072" y2="346" stroke="#1F2937" stroke-width="1"/>
 
-    <text x="28" y="402" fill="#38BDF8">$ npx -y @suranyx/ledger-core mcp</text>
-    <text x="28" y="426" fill="#94A3B8">{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"parse_money_exact","arguments":{"value":"₹(45,000.00)"}}}</text>
-    <text x="28" y="450" fill="#4ADE80">{"amountMinor":"-4500000","currency":"INR","exponent":2,"display":"-₹45,000.00","exactBigInt":true}</text>
-    <text x="28" y="476" fill="#94A3B8">Tools: parse_money_exact · reconcile_three_way · sanitize_csv_dde · calculate_tax_2026 · verify_audit_manifest</text>
-    <text x="28" y="498" fill="#94A3B8">Runtime deps: 0  ·  Tests: 231 passed (0 failed, 0 skipped)  ·  MIT License</text>
+    <text x="28" y="372" fill="#38BDF8">$ npx @suranyx/ledger-core tax --revenue 4500000 --expenses 800000 --mode entity</text>
+    <text x="28" y="394" fill="#4ADE80" font-weight="700">  #1 | Sole Prop — Presumptive (Sec 58 44ADA)    |    ₹2,73,000 |    ₹34,27,000 |     7.38%</text>
+    <text x="28" y="416" fill="#E2E8F0">  #2 | Private Limited (Sec 200 · 22%)           |    ₹6,10,324 |    ₹30,89,676 |    16.50%</text>
+
+    <line x1="28" y1="438" x2="1072" y2="438" stroke="#1F2937" stroke-width="1"/>
+
+    <text x="28" y="464" fill="#38BDF8">$ npx -y @suranyx/ledger-core mcp</text>
+    <text x="28" y="486" fill="#94A3B8">6 Tools: parse_money_exact · verify_double_entry_journal · reconcile_three_way · sanitize_csv_dde · calculate_tax_2026 · verify_audit_manifest</text>
+    <text x="28" y="510" fill="#94A3B8">Runtime deps: 0  ·  Tests: 256 passed (7 files, 0 failed)  ·  MIT License  ·  Codespaces Ready</text>
   </g>
 </svg>

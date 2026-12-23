@@ -1,0 +1,36 @@
+{
+  "data": {
+    "rtnprd": "102026",
+    "docdata": {
+      "b2b": [
+        {
+          "ctin": "27AABCU9603R1ZM",
+          "inv": [
+            {
+              "inum": "BETA-2026-01",
+              "dt": "05-10-2026",
+              "val": 11800,
+              "itcavl": "Y",
+              "items": [{ "txval": 10000, "igst": 0, "cgst": 900, "sgst": 900, "cess": 0 }]
+            }
+          ]
+        }
+      ],
+      "cdnr": [
+        {
+          "ctin": "27AABCU9603R1ZM",
+          "nt": [
+            {
+              "nt_num": "CN-2026-01",
+              "ntty": "C",
+              "dt": "12-10-2026",
+              "val": 1180,
+              "itcavl": "Y",
+              "items": [{ "txval": 1000, "igst": 0, "cgst": 90, "sgst": 90, "cess": 0 }]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

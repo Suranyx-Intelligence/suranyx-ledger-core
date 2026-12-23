@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ENVELOPE>
+  <BODY>
+    <DATA>
+      <TALLYMESSAGE>
+        <VOUCHER VCHTYPE="Payment">
+          <DATE>20261005</DATE>
+          <VOUCHERNUMBER>UTR2026100502</VOUCHERNUMBER>
+          <PARTYLEDGERNAME>&#4; Supplier Beta</PARTYLEDGERNAME>
+          <NARRATION>NEFT Supplier Beta Hosting</NARRATION>
+          <ALLLEDGERENTRIES.LIST>
+            <LEDGERNAME>Supplier Beta</LEDGERNAME>
+            <ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE>
+            <AMOUNT>-11800.00</AMOUNT>
+          </ALLLEDGERENTRIES.LIST>
+          <ALLLEDGERENTRIES.LIST>
+            <LEDGERNAME>HDFC Bank</LEDGERNAME>
+            <ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE>
+            <AMOUNT>11800.00</AMOUNT>
+          </ALLLEDGERENTRIES.LIST>
+        </VOUCHER>
+      </TALLYMESSAGE>
+    </DATA>
+  </BODY>
+</ENVELOPE>

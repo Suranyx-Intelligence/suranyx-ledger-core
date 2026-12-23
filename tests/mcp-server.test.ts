@@ -54,11 +54,12 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
     });
   });
 
-  it("lists all 5 deterministic financial tools with object schemas", () => {
+  it("lists all 6 deterministic financial tools with object schemas", () => {
     const res = handleMcpMessage({ jsonrpc: "2.0", id: 2, method: "tools/list" });
     const tools = (res?.result as { tools: typeof MCP_TOOL_DEFINITIONS }).tools;
     expect(tools.map((t) => t.name)).toEqual([
       "parse_money_exact",
+      "verify_double_entry_journal",
       "reconcile_three_way",
       "sanitize_csv_dde",
       "calculate_tax_2026",
@@ -67,6 +68,83 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
     for (const tool of tools) {
       expect(tool.inputSchema.type).toBe("object");
     }
+  });
+
+  it("verify_double_entry_journal accepts balanced entries and reports exact drift on imbalance", () => {
+    const ok = parseToolText(
+      handleMcpMessage({
+        jsonrpc: "2.0",
+        id: 21,
+        method: "tools/call",
+        params: {
+          name: "verify_double_entry_journal",
+          arguments: {
+            description: "Invoice with 18% GST",
+            lines: [
+              { accountCode: "1000", accountType: "ASSET", side: "DEBIT", amountMinor: "1180000", currency: "INR" },
+              { accountCode: "4000", accountType: "REVENUE", side: "CREDIT", amountMinor: "1000000", currency: "INR" },
+              { accountCode: "2000", accountType: "LIABILITY", side: "CREDIT", amountMinor: "180000", currency: "INR" },
+            ],
+          },
+        },
+      })
+    );
+    expect(ok.balanced).toBe(true);
+    expect(ok.driftMinor).toBe("0");
+    expect(String(ok.entryHash)).toMatch(/^[a-f0-9]{64}$/);
+
+    const bad = parseToolText(
+      handleMcpMessage({
+        jsonrpc: "2.0",
+        id: 22,
+        method: "tools/call",
+        params: {
+          name: "verify_double_entry_journal",
+          arguments: {
+            description: "Imbalanced entry",
+            lines: [
+              { accountCode: "1000", side: "DEBIT", amountMinor: "10001", currency: "INR" },
+              { accountCode: "4000", side: "CREDIT", amountMinor: "10000", currency: "INR" },
+            ],
+          },
+        },
+      })
+    );
+    expect(bad.balanced).toBe(false);
+    expect(bad.driftMinor).toBe("1");
+    expect(bad.currency).toBe("INR");
+  });
+
+  it("verify_double_entry_journal validates multi-currency journals and rejects invalid line inputs", () => {
+    const multi = parseToolText(
+      handleMcpMessage({
+        jsonrpc: "2.0",
+        id: 23,
+        method: "tools/call",
+        params: {
+          name: "verify_double_entry_journal",
+          arguments: {
+            description: "Capital injection INR + USD",
+            lines: [
+              { accountCode: "1000", accountType: "ASSET", side: "DEBIT", amountMinor: "5000000", currency: "INR" },
+              { accountCode: "3000", accountType: "EQUITY", side: "CREDIT", amountMinor: "5000000", currency: "INR" },
+              { accountCode: "1010", accountType: "ASSET", side: "DEBIT", amountMinor: "100000", currency: "USD" },
+              { accountCode: "3010", accountType: "EQUITY", side: "CREDIT", amountMinor: "100000", currency: "USD" },
+            ],
+          },
+        },
+      })
+    );
+    expect(multi.balanced).toBe(true);
+    expect(multi.driftMinor).toBe("0");
+
+    const invalid = handleMcpMessage({
+      jsonrpc: "2.0",
+      id: 24,
+      method: "tools/call",
+      params: { name: "verify_double_entry_journal", arguments: { lines: [{ accountCode: "1000" }] } },
+    });
+    expect((invalid?.result as { isError?: boolean }).isError).toBe(true);
   });
 
   it("parse_money_exact parses INR parens, USD, and scientific notation accurately", () => {

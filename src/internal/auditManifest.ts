@@ -4,6 +4,11 @@
  */
 
 import { createHash } from "node:crypto";
+import {
+  verifyEntryHashChain,
+  type LedgerChainVerificationResult,
+  type LedgerJournalEntry,
+} from "../ledger/doubleEntryLedger.js";
 
 export interface AuditManifestPayload {
   readonly schemaVersion: "1.0.0";
@@ -80,4 +85,13 @@ export function verifyAuditManifestDigest(manifest: SignedAuditManifest): boolea
   const { manifestDigest, ...payload } = manifest;
   if (!/^[a-f0-9]{64}$/.test(manifestDigest)) return false;
   return computeSha256Hex(canonicalizeJson(payload)) === manifestDigest;
+}
+
+/**
+ * Node.js convenience wrapper verifying a double-entry ledger hash chain using SHA-256.
+ */
+export function verifyLedgerChainSha256(
+  entries: readonly LedgerJournalEntry[]
+): LedgerChainVerificationResult {
+  return verifyEntryHashChain(entries, computeSha256Hex);
 }

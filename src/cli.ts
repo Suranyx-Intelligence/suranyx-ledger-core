@@ -6,6 +6,9 @@
  *   suranyx-ledger demo
  *   suranyx-ledger bench [--rows 10000]
  *   suranyx-ledger mcp
+ *   suranyx-ledger inspect <file> [--json]
+ *   suranyx-ledger audit-csv <file> [--strict] [--json]
+ *   suranyx-ledger init-adapter <slug> [--out <dir>]
  *   suranyx-ledger tax --mode entity|individual|corporate|advance [options]
  *   suranyx-ledger reconcile --bank bank.csv [--books tally.xml] [--gst gstr2b.json] [--out audit.csv]
  */
@@ -18,16 +21,20 @@ import {
   verifyAuditManifestDigest,
 } from "./internal/auditManifest.js";
 import {
+  CSV_FORMULA_PREFIX_REGEX,
+  INVISIBLE_FORMAT_CHARS_REGEX,
   csvNumericCell,
   sanitizeCsvTextCell,
   serializeRfc4180Csv,
 } from "./export/csvFormulaGuard.js";
+import { parseCsvRowsLinear } from "./parsers/safeTextParsers.js";
 import { ingestFinancialDocument } from "./ingestFinancialDocument.js";
 import { startMcpStdioServer } from "./mcp/server.js";
 import { reconcileThreeWay } from "./reconciliation/threeWayReconciler.js";
 import {
   createMoneyMinor,
   formatMoneyMinorDisplay,
+  formatMoneyMinorPlain,
 } from "./cfir/moneyMinor.js";
 import { makeProvenanceEnvelope } from "./cfir/provenance.js";
 import type { CanonicalIngestionBundle } from "./cfir/types.js";
@@ -45,13 +52,18 @@ import {
 
 function parseFlags(args: readonly string[]): {
   readonly command: string;
+  readonly positionals: string[];
   readonly flags: Map<string, string>;
 } {
   const command = args[0] ?? "help";
+  const positionals: string[] = [];
   const flags = new Map<string, string>();
   for (let i = 1; i < args.length; i += 1) {
     const token = args[i] ?? "";
-    if (!token.startsWith("--")) continue;
+    if (!token.startsWith("--")) {
+      positionals.push(token);
+      continue;
+    }
     const eq = token.indexOf("=");
     if (eq > 0) {
       flags.set(token.slice(2, eq), token.slice(eq + 1));
@@ -66,7 +78,7 @@ function parseFlags(args: readonly string[]): {
       }
     }
   }
-  return { command, flags };
+  return { command, positionals, flags };
 }
 
 function makeSyntheticBenchmarkBundle(rowCount: number): CanonicalIngestionBundle[] {
@@ -491,7 +503,286 @@ function runReconcile(flags: Map<string, string>): void {
   console.log(`Manifest digest         : ${manifest.manifestDigest}`);
 }
 
-const { command, flags } = parseFlags(process.argv.slice(2));
+function runInspect(positionals: readonly string[], flags: Map<string, string>): void {
+  const fileArg = positionals[0] ?? flags.get("file");
+  if (!fileArg) {
+    console.error("Usage: suranyx-ledger inspect <file> [--json]");
+    process.exitCode = 1;
+    return;
+  }
+  const absPath = path.resolve(fileArg);
+  const bytes = fs.readFileSync(absPath);
+  const bundle = ingestFinancialDocument(bytes, { fileName: path.basename(absPath) });
+
+  const totalsByCurrency: Record<string, { inflowsMinor: bigint; outflowsMinor: bigint; exponent: 0 | 2 | 3 }> = {};
+  const dates: string[] = [];
+  let ddeNeutralizedCount = 0;
+
+  const trackText = (txt?: string) => {
+    if (txt && sanitizeCsvTextCell(txt) !== txt) ddeNeutralizedCount += 1;
+  };
+  const trackFlow = (currency: string, amountMinor: bigint, direction: "CREDIT" | "DEBIT", exponent: 0 | 2 | 3) => {
+    const bucket = totalsByCurrency[currency] ?? { inflowsMinor: 0n, outflowsMinor: 0n, exponent };
+    if (direction === "CREDIT") bucket.inflowsMinor += amountMinor;
+    else bucket.outflowsMinor += amountMinor;
+    totalsByCurrency[currency] = bucket;
+  };
+
+  for (const tx of bundle.bankTransactions) {
+    dates.push(tx.txnDateIst);
+    trackFlow(tx.amount.currency, tx.amount.amountMinor, tx.direction, tx.amount.exponent);
+    trackText(tx.narration);
+  }
+  for (const je of bundle.journalEntries) {
+    dates.push(je.postingDateIst);
+    trackText(je.narration);
+    trackText(je.partyName);
+  }
+  for (const tr of bundle.taxRecords) {
+    if (tr.docDateIst) dates.push(tr.docDateIst);
+  }
+  dates.sort();
+
+  const currencies = Array.from(
+    new Set([
+      ...Object.keys(totalsByCurrency),
+      ...bundle.journalEntries.map((j) => j.totalDebits.currency),
+      ...bundle.taxRecords.map((t) => t.taxableValue.currency),
+    ])
+  ).sort();
+
+  const formattedTotals: Record<string, { inflowsMinor: string; outflowsMinor: string; inflows: string; outflows: string }> = {};
+  for (const cur of currencies) {
+    const b = totalsByCurrency[cur] ?? { inflowsMinor: 0n, outflowsMinor: 0n, exponent: 2 as const };
+    formattedTotals[cur] = {
+      inflowsMinor: b.inflowsMinor.toString(),
+      outflowsMinor: b.outflowsMinor.toString(),
+      inflows: formatMoneyMinorPlain(createMoneyMinor(b.inflowsMinor, cur)),
+      outflows: formatMoneyMinorPlain(createMoneyMinor(b.outflowsMinor, cur)),
+    };
+  }
+
+  const recordCount =
+    bundle.bankTransactions.length +
+    bundle.journalEntries.length +
+    bundle.commercialDocuments.length +
+    bundle.taxRecords.length +
+    bundle.paymentSettlements.length;
+
+  const payload = {
+    file: path.basename(absPath),
+    byteLength: bundle.byteLength,
+    fileSha256: bundle.fileSha256,
+    detectedFormat: bundle.detectedFormat,
+    sourceSystem: bundle.sourceSystem,
+    confidence: bundle.confidence,
+    recordCount,
+    bankTransactions: bundle.bankTransactions.length,
+    journalEntries: bundle.journalEntries.length,
+    taxRecords: bundle.taxRecords.length,
+    settlements: bundle.paymentSettlements.length,
+    currencies,
+    dateRange: dates.length > 0 ? { from: dates[0], to: dates[dates.length - 1] } : null,
+    conservationPassed: bundle.conservationPassed,
+    ddeThreatsDetected: ddeNeutralizedCount,
+    totalsByCurrency: formattedTotals,
+  };
+
+  if (flags.get("json") === "true") {
+    console.log(JSON.stringify(payload, null, 2));
+    return;
+  }
+
+  console.log("====================================================================");
+  console.log(`@suranyx/ledger-core inspect — ${payload.file}`);
+  console.log("====================================================================");
+  console.log(`Detected format  : ${payload.detectedFormat} (${payload.sourceSystem})`);
+  console.log(`File SHA-256     : ${payload.fileSha256}`);
+  console.log(`Records          : ${payload.recordCount} (bank=${payload.bankTransactions}, books=${payload.journalEntries}, gst=${payload.taxRecords}, settlements=${payload.settlements})`);
+  console.log(`Currencies       : ${payload.currencies.join(", ") || "none"}`);
+  console.log(`Date range       : ${payload.dateRange ? `${payload.dateRange.from} .. ${payload.dateRange.to}` : "n/a"}`);
+  console.log(`Conservation     : ${payload.conservationPassed ? "PASS (0n drift)" : "CHECK REQUIRED"}`);
+  console.log(`DDE threats seen : ${payload.ddeThreatsDetected}`);
+  for (const cur of payload.currencies) {
+    const t = payload.totalsByCurrency[cur]!;
+    console.log(`Totals [${cur}]    : inflows=${t.inflows} (${t.inflowsMinor}n) | outflows=${t.outflows} (${t.outflowsMinor}n)`);
+  }
+}
+
+function runAuditCsv(positionals: readonly string[], flags: Map<string, string>): void {
+  const fileArg = positionals[0] ?? flags.get("file");
+  if (!fileArg) {
+    console.error("Usage: suranyx-ledger audit-csv <file> [--strict] [--json]");
+    process.exitCode = 1;
+    return;
+  }
+  const absPath = path.resolve(fileArg);
+  const text = fs.readFileSync(absPath, "utf8");
+  const rows = parseCsvRowsLinear(text);
+  const threats: Array<{ row: number; col: number; reason: string; preview: string; neutralized: string }> = [];
+
+  for (let r = 0; r < rows.length; r += 1) {
+    const row = rows[r] ?? [];
+    for (let c = 0; c < row.length; c += 1) {
+      const cell = row[c] ?? "";
+      if (!cell) continue;
+      const hadInvisible = new RegExp(INVISIBLE_FORMAT_CHARS_REGEX.source).test(cell);
+      const stripped = cell.replace(new RegExp(INVISIBLE_FORMAT_CHARS_REGEX.source, "g"), "");
+      const trimmed = stripped.trimStart();
+      const hadNewline = /[\r\n]/.test(stripped);
+      const hadPrefix = /^[\t\r\n]/.test(stripped) || CSV_FORMULA_PREFIX_REGEX.test(trimmed);
+      const isFullWidth = /^[\uFF1D\uFF0B\uFF0D\uFF20\uFF5C]/.test(trimmed);
+      const sanitized = sanitizeCsvTextCell(cell);
+
+      // Plain signed decimal literals like "-149.99" are valid numbers, never Excel formulas.
+      const isPlainSignedNumber = /^-\d+(?:\.\d+)?$/.test(cell.trim()) && !hadInvisible && !hadNewline;
+      if (isPlainSignedNumber) {
+        continue;
+      }
+      if (hadPrefix || hadInvisible || hadNewline) {
+        const reasons: string[] = [];
+        if (isFullWidth) reasons.push("UNICODE_FULLWIDTH_PREFIX");
+        else if (hadPrefix) reasons.push("FORMULA_PREFIX");
+        if (hadInvisible) reasons.push("INVISIBLE_OBFUSCATION");
+        if (hadNewline) reasons.push("EMBEDDED_NEWLINE");
+        threats.push({
+          row: r + 1,
+          col: c + 1,
+          reason: reasons.join("+"),
+          preview: cell.slice(0, 64),
+          neutralized: sanitized.slice(0, 64),
+        });
+      }
+    }
+  }
+
+  const report = {
+    file: path.basename(absPath),
+    rowsScanned: rows.length,
+    threatCount: threats.length,
+    clean: threats.length === 0,
+    threats,
+  };
+
+  if (flags.get("json") === "true") {
+    console.log(JSON.stringify(report, null, 2));
+  } else if (report.clean) {
+    console.log(`PASS: ${report.file} (${report.rowsScanned} row(s) scanned, 0 DDE/injection threats)`);
+  } else {
+    console.error(`FAIL: ${report.file} (${report.threatCount} threat(s) detected across ${report.rowsScanned} row(s))`);
+    for (const t of threats.slice(0, 20)) {
+      console.error(`  row=${t.row} col=${t.col} [${t.reason}] ${JSON.stringify(t.preview)} -> ${JSON.stringify(t.neutralized)}`);
+    }
+  }
+  if (!report.clean) {
+    process.exitCode = 1;
+  }
+}
+
+function toCamelCase(slug: string): string {
+  return slug.replace(/-([a-z0-9])/g, (_, ch: string) => ch.toUpperCase());
+}
+
+function toPascalCase(slug: string): string {
+  const camel = toCamelCase(slug);
+  return camel.charAt(0).toUpperCase() + camel.slice(1);
+}
+
+function runInitAdapter(positionals: readonly string[], flags: Map<string, string>): void {
+  const rawSlug = (positionals[0] ?? "").trim().toLowerCase();
+  if (!/^[a-z][a-z0-9-]{1,40}$/.test(rawSlug)) {
+    console.error("Usage: suranyx-ledger init-adapter <slug> [--out <dir>]  (slug: lowercase kebab-case, e.g. revolut-business)");
+    process.exitCode = 1;
+    return;
+  }
+  const camel = toCamelCase(rawSlug);
+  const pascal = toPascalCase(rawSlug);
+  const outRoot = path.resolve(flags.get("out") ?? ".");
+  const adapterFile = path.join(outRoot, `${camel}Adapter.ts`);
+  const testFile = path.join(outRoot, `${rawSlug}-adapter.test.ts`);
+  const sampleFile = path.join(outRoot, `${rawSlug}-sample.csv`);
+
+  fs.mkdirSync(outRoot, { recursive: true });
+  for (const target of [adapterFile, testFile, sampleFile]) {
+    if (fs.existsSync(target) && flags.get("force") !== "true") {
+      console.error(`Refusing to overwrite existing file: ${target} (pass --force to overwrite)`);
+      process.exitCode = 1;
+      return;
+    }
+  }
+
+  const adapterSrc = `/**
+ * ${pascal} Bank CSV Adapter (Scaffolded by \`suranyx-ledger init-adapter ${rawSlug}\`)
+ *
+ * Rules:
+ *   - Pure BigInt integer minor units via \`parseDecimalToMinorUnits\` (zero float math).
+ *   - Strict per-row ISO-4217 currency isolation.
+ *   - Screen untrusted narrations for prompt injection / control chars.
+ */
+
+export interface ${pascal}Row {
+  readonly dateIso: string;
+  readonly description: string;
+  readonly amountMinor: bigint;
+  readonly currency: string;
+  readonly direction: "CREDIT" | "DEBIT";
+}
+
+export function detect${pascal}Headers(headers: readonly string[]): boolean {
+  const norm = new Set(headers.map((h) => h.trim().toLowerCase()));
+  return norm.has("date") && norm.has("description") && norm.has("amount");
+}
+
+export function parse${pascal}AmountMinor(rawAmount: string): { readonly amountMinor: bigint; readonly direction: "CREDIT" | "DEBIT" } {
+  const cleaned = rawAmount.trim().replace(/,/g, "");
+  const match = /^([+-])?(\\d+)(?:\\.(\\d{1,2}))?$/.exec(cleaned);
+  if (!match) {
+    throw new Error(\`Invalid ${pascal} monetary value: "\${rawAmount}"\`);
+  }
+  const isNeg = match[1] === "-";
+  const whole = BigInt(match[2] ?? "0");
+  const frac = BigInt((match[3] ?? "").padEnd(2, "0"));
+  return {
+    amountMinor: whole * 100n + frac,
+    direction: isNeg ? "DEBIT" : "CREDIT",
+  };
+}
+`;
+
+  const testSrc = `import { describe, expect, it } from "vitest";
+import { detect${pascal}Headers, parse${pascal}AmountMinor } from "./${camel}Adapter.js";
+
+describe("${pascal} CSV adapter scaffold", () => {
+  it("detects expected headers", () => {
+    expect(detect${pascal}Headers(["Date", "Description", "Amount", "Currency"])).toBe(true);
+    expect(detect${pascal}Headers(["Foo", "Bar"])).toBe(false);
+  });
+
+  it("parses signed amounts in exact BigInt minor units", () => {
+    expect(parse${pascal}AmountMinor("-1,234.56")).toEqual({ amountMinor: 123456n, direction: "DEBIT" });
+    expect(parse${pascal}AmountMinor("500.00")).toEqual({ amountMinor: 50000n, direction: "CREDIT" });
+  });
+});
+`;
+
+  const sampleCsv = [
+    "Date,Description,Amount,Currency",
+    "2026-10-01,Client Retainer Payment,2500.00,USD",
+    "2026-10-02,Cloud Infrastructure,-149.99,USD",
+  ].join("\n") + "\n";
+
+  fs.writeFileSync(adapterFile, adapterSrc, "utf8");
+  fs.writeFileSync(testFile, testSrc, "utf8");
+  fs.writeFileSync(sampleFile, sampleCsv, "utf8");
+
+  console.log(`Scaffolded ${pascal} adapter in ${outRoot}:`);
+  console.log(`  - ${path.basename(adapterFile)}`);
+  console.log(`  - ${path.basename(testFile)}`);
+  console.log(`  - ${path.basename(sampleFile)}`);
+  console.log("Next: register headers in src/internal/bankFormatDetector.ts and run `npm test`.");
+}
+
+const { command, positionals, flags } = parseFlags(process.argv.slice(2));
 switch (command) {
   case "demo":
     runDemo();
@@ -502,6 +793,15 @@ switch (command) {
   case "mcp":
     await startMcpStdioServer();
     break;
+  case "inspect":
+    runInspect(positionals, flags);
+    break;
+  case "audit-csv":
+    runAuditCsv(positionals, flags);
+    break;
+  case "init-adapter":
+    runInitAdapter(positionals, flags);
+    break;
   case "tax":
     runTax(flags);
     break;
@@ -511,12 +811,15 @@ switch (command) {
   default:
     console.log(
       [
-        "@suranyx/ledger-core v0.1.0 — Zero-Dependency Pure-BigInt Financial Engine",
+        "@suranyx/ledger-core v0.1.0 — Zero-Dependency Pure-BigInt Financial Engine & MCP Server",
         "",
         "Commands:",
         "  suranyx-ledger demo",
         "  suranyx-ledger bench [--rows 10000]",
         "  suranyx-ledger mcp",
+        "  suranyx-ledger inspect <file> [--json]",
+        "  suranyx-ledger audit-csv <file> [--strict] [--json]",
+        "  suranyx-ledger init-adapter <slug> [--out <dir>]",
         "  suranyx-ledger tax --mode entity --revenue 4500000 --expenses 800000",
         "  suranyx-ledger tax --mode individual --income 1210000 --salaried",
         "  suranyx-ledger tax --mode corporate --profit 5000000",

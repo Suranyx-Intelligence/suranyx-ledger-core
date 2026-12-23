@@ -1,0 +1,5 @@
+Date (UTC),Description,Amount,Status,Source Account,Bank Description,Reference,Note,Timestamp
+2026-10-01,Stripe Payout,8450.00,Sent,Mercury Checking,STRIPE,REF-STR-101,October payout,2026-10-01T10:15:00Z
+2026-10-02,AWS Cloud Services,-1450.00,Sent,Mercury Checking,AWS,REF-AWS-102,Infra,2026-10-02T14:20:00Z
+2026-10-03,Pending Card Hold,-99.00,Pending,Mercury Checking,HOLD,REF-HLD-103,Temp auth,2026-10-03T09:00:00Z
+2026-10-05,Client Retainer ACME,12000.00,Sent,Mercury Checking,WIRE,REF-ACM-104,Monthly retainer,2026-10-05T16:40:00Z

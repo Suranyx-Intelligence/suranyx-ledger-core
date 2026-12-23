@@ -26,7 +26,7 @@
     }
   },
   "bin": {
-    "suranyx-ledger": "./dist/cli.js"
+    "suranyx-ledger": "dist/cli.js"
   },
   "files": [
     "dist",
@@ -62,7 +62,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/Suranyx-Intelligence/suranyx-ledger-core.git"
+    "url": "git+https://github.com/Suranyx-Intelligence/suranyx-ledger-core.git"
   },
   "homepage": "https://github.com/Suranyx-Intelligence/suranyx-ledger-core#readme",
   "bugs": {

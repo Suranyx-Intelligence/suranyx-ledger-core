@@ -77,8 +77,9 @@ if (fs.existsSync(launchKitPath)) {
   if (PRIVATE_INTERNAL_RE.test(lk)) errors.push("PRIVATE_INTERNAL match in ../LAUNCH_KIT.md");
 }
 
-// 3. If initialized as a git repo, enforce non-personal repo-local author/email
+// 3. If initialized as a git repo, enforce non-personal repo-local author/email (skip presence check on CI runners)
 if (fs.existsSync(path.join(ROOT, ".git"))) {
+  const isCi = process.env.CI === "true" || process.env.GITHUB_ACTIONS === "true";
   let localName = "";
   let localEmail = "";
   try {
@@ -87,9 +88,9 @@ if (fs.existsSync(path.join(ROOT, ".git"))) {
   try {
     localEmail = execFileSync("git", ["config", "--local", "user.email"], { cwd: ROOT, encoding: "utf8" }).trim();
   } catch {}
-  if (!localName || !localEmail) {
+  if (!isCi && (!localName || !localEmail)) {
     errors.push("Repo-local git user.name and user.email must be configured before committing.");
-  } else if (PERSONAL_ID_RE.test(`${localName} ${localEmail}`)) {
+  } else if ((localName || localEmail) && PERSONAL_ID_RE.test(`${localName} ${localEmail}`)) {
     errors.push("Repo-local git identity contains personal name or personal email domain.");
   }
 }

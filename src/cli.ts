@@ -49,6 +49,23 @@ import {
   formatInrPaise,
   parseRupeeStringToPaise,
 } from "./tax/index.js";
+import {
+  GLOBAL_TAX_DISCLAIMER,
+  evaluateGlobalTaxScenario,
+  formatMoneyMinorExact,
+  splitTaxInclusiveOrExclusiveMinor,
+  type GlobalCorporatePreset,
+  type GlobalCurrencyCode,
+} from "./global/index.js";
+
+function parseMajorDecimalToMinor(raw: string): bigint {
+  const cleaned = raw.trim().replace(/[,\s]/g, "").replace(/^\$/, "");
+  if (!/^\d+(?:\.\d{0,2})?$/.test(cleaned)) {
+    throw new Error(`Invalid major decimal amount: "${raw}"`);
+  }
+  const [wholeRaw = "0", fracRaw = ""] = cleaned.split(".");
+  return BigInt(wholeRaw || "0") * 100n + BigInt(fracRaw.padEnd(2, "0"));
+}
 
 function parseFlags(args: readonly string[]): {
   readonly command: string;
@@ -354,6 +371,127 @@ function runBench(flags: Map<string, string>): void {
 }
 
 function runTax(flags: Map<string, string>): void {
+  const region = (flags.get("region") ?? "IN").toUpperCase();
+  const asJson = flags.get("json") === "true";
+
+  if (region === "US") {
+    const profitCents = parseMajorDecimalToMinor(flags.get("profit") ?? "150000");
+    const salaryRaw = flags.get("salary");
+    const res = evaluateGlobalTaxScenario({
+      jurisdiction: "US",
+      netProfitCents: profitCents,
+      reasonableSalaryCents: salaryRaw ? parseMajorDecimalToMinor(salaryRaw) : undefined,
+    });
+    if (res.jurisdiction !== "US") return;
+    if (asJson) {
+      console.log(JSON.stringify(res, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2));
+      return;
+    }
+    console.log("====================================================================");
+    console.log("@suranyx/ledger-core/global — US 2026 Federal Business Estimator");
+    console.log(`Notice: ${GLOBAL_TAX_DISCLAIMER}`);
+    console.log("====================================================================");
+    console.log(`Net Profit       : ${formatMoneyMinorExact(res.netProfitCents, "USD")}`);
+    for (const e of res.entities) {
+      const marker = e.entity === res.lowestTaxEntity ? "*" : " ";
+      console.log(
+        `${marker} ${e.label.padEnd(32)} | Tax ${formatMoneyMinorExact(e.totalTaxCents, "USD").padStart(12)} | Kept ${formatMoneyMinorExact(e.netRetainedCents, "USD").padStart(12)} | ${formatBpsAsPercent(e.effectiveRateBps)}`
+      );
+    }
+    console.log(`Lowest Federal   : ${res.lowestTaxEntity}`);
+    const qSum = res.quarterlyScheduleBestEntity.reduce((a, q) => a + q.amountCents, 0n);
+    const bestTotal = res.entities.find((e) => e.entity === res.lowestTaxEntity)?.totalTaxCents ?? 0n;
+    console.log(`Quarterly Check  : drift=${(bestTotal - qSum).toString()}n (${res.quarterlyScheduleBestEntity.map((q) => `${q.quarter}=${formatMoneyMinorExact(q.amountCents, "USD")}`).join(" · ")})`);
+    return;
+  }
+
+  if (region === "UK") {
+    const profitPence = parseMajorDecimalToMinor(flags.get("profit") ?? "120000");
+    const turnoverRaw = flags.get("turnover");
+    const res = evaluateGlobalTaxScenario({
+      jurisdiction: "UK",
+      netProfitPence: profitPence,
+      annualTurnoverPence: turnoverRaw ? parseMajorDecimalToMinor(turnoverRaw) : profitPence,
+    });
+    if (res.jurisdiction !== "UK") return;
+    if (asJson) {
+      console.log(JSON.stringify(res, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2));
+      return;
+    }
+    console.log("====================================================================");
+    console.log("@suranyx/ledger-core/global — UK 2026-27 Business Tax Estimator");
+    console.log(`Notice: ${GLOBAL_TAX_DISCLAIMER}`);
+    console.log("====================================================================");
+    console.log(`Net Profit       : ${formatMoneyMinorExact(res.netProfitPence, "GBP")}`);
+    console.log(`Sole Trader      : Tax ${formatMoneyMinorExact(res.soleTrader.totalTaxPence, "GBP")} | Kept ${formatMoneyMinorExact(res.soleTrader.netRetainedPence, "GBP")} (${formatBpsAsPercent(res.soleTrader.effectiveRateBps)})`);
+    console.log(`UK Limited Co    : CT ${formatMoneyMinorExact(res.limitedCompany.corporationTaxPence, "GBP")} | Band=${res.limitedCompany.regimeLabel} | Marginal Relief=${formatMoneyMinorExact(res.limitedCompany.marginalReliefDeductionPence, "GBP")}`);
+    console.log(`VAT Threshold    : ${res.vatRegistrationRequired ? "REACHED (>= £90,000)" : "Below £90,000"} | 20% VAT Preview=${res.standardVatPreview.formattedTax} (0n balanced=${res.standardVatPreview.conservationBalanced})`);
+    return;
+  }
+
+  if (region === "EU_GLOBAL") {
+    const currencyRaw = (flags.get("currency") ?? "EUR").toUpperCase();
+    const currency: Exclude<GlobalCurrencyCode, "JPY"> =
+      currencyRaw === "USD" || currencyRaw === "GBP" || currencyRaw === "INR" || currencyRaw === "AED" || currencyRaw === "SGD" || currencyRaw === "EUR"
+        ? currencyRaw
+        : "EUR";
+    const presetRaw = (flags.get("preset") ?? (currency === "AED" ? "UAE_CT_9" : currency === "SGD" ? "SINGAPORE_CT_17" : "EU_CUSTOM")).toUpperCase();
+    const preset: GlobalCorporatePreset =
+      presetRaw === "UAE_CT_9" || presetRaw === "SINGAPORE_CT_17" ? presetRaw : "EU_CUSTOM";
+    const vatBpsRaw = flags.get("vat-bps");
+    const rateBps = vatBpsRaw ? BigInt(Number.parseInt(vatBpsRaw, 10) || 0) : preset === "UAE_CT_9" ? 500n : preset === "SINGAPORE_CT_17" ? 900n : 1_900n;
+    const grossRaw = flags.get("gross");
+    const taxMode: "EXCLUSIVE" | "INCLUSIVE" =
+      (flags.get("vat-mode") ?? "INCLUSIVE").toUpperCase() === "EXCLUSIVE" ? "EXCLUSIVE" : "INCLUSIVE";
+
+    if (grossRaw) {
+      const split = splitTaxInclusiveOrExclusiveMinor({
+        amountMinor: parseMajorDecimalToMinor(grossRaw),
+        currency,
+        rateBps,
+        taxMode,
+      });
+      if (asJson) {
+        console.log(JSON.stringify(split, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2));
+        return;
+      }
+      console.log("====================================================================");
+      console.log(`@suranyx/ledger-core/global — VAT/GST Exact Splitter (${currency})`);
+      console.log(`Notice: ${GLOBAL_TAX_DISCLAIMER}`);
+      console.log("====================================================================");
+      console.log(`Mode             : ${split.taxMode} (${split.rateLabel})`);
+      console.log(`Net              : ${split.formattedNet} (${split.netMinor.toString()}n)`);
+      console.log(`Tax              : ${split.formattedTax} (${split.taxMinor.toString()}n)`);
+      console.log(`Gross            : ${split.formattedGross} (${split.grossMinor.toString()}n)`);
+      console.log(`Conservation     : balanced=${split.conservationBalanced} (drift=0n)`);
+      return;
+    }
+
+    const profitMinor = parseMajorDecimalToMinor(flags.get("profit") ?? "500000");
+    const res = evaluateGlobalTaxScenario({
+      jurisdiction: "EU_GLOBAL",
+      preset,
+      currency,
+      netProfitMinor: profitMinor,
+      vatRateBps: rateBps,
+      vatMode: taxMode,
+    });
+    if (res.jurisdiction !== "EU_GLOBAL") return;
+    if (asJson) {
+      console.log(JSON.stringify(res, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2));
+      return;
+    }
+    console.log("====================================================================");
+    console.log(`@suranyx/ledger-core/global — ${preset} Reserve & VAT (${currency})`);
+    console.log(`Notice: ${GLOBAL_TAX_DISCLAIMER}`);
+    console.log("====================================================================");
+    console.log(`Net Profit       : ${formatMoneyMinorExact(res.netProfitMinor, currency)}`);
+    console.log(`Corp Tax Reserve : ${formatMoneyMinorExact(res.corporateTaxReserveMinor, currency)} (${formatBpsAsPercent(res.effectiveRateBps)})`);
+    console.log(`Net Retained     : ${formatMoneyMinorExact(res.netRetainedMinor, currency)}`);
+    console.log(`VAT Split        : Net ${res.vatSplit.formattedNet} + Tax ${res.vatSplit.formattedTax} = Gross ${res.vatSplit.formattedGross} (balanced=${res.vatSplit.conservationBalanced})`);
+    return;
+  }
+
   const mode = (flags.get("mode") ?? "entity").toLowerCase();
   console.log("====================================================================");
   console.log(`@suranyx/ledger-core/tax — ${TAX_YEAR_2026_LABEL}`);
@@ -820,6 +958,9 @@ switch (command) {
         "  suranyx-ledger inspect <file> [--json]",
         "  suranyx-ledger audit-csv <file> [--strict] [--json]",
         "  suranyx-ledger init-adapter <slug> [--out <dir>]",
+        "  suranyx-ledger tax --region US --profit 150000 [--json]",
+        "  suranyx-ledger tax --region UK --profit 120000 [--json]",
+        "  suranyx-ledger tax --region EU_GLOBAL --gross 99.99 --vat-bps 2000 --currency EUR [--json]",
         "  suranyx-ledger tax --mode entity --revenue 4500000 --expenses 800000",
         "  suranyx-ledger tax --mode individual --income 1210000 --salaried",
         "  suranyx-ledger tax --mode corporate --profit 5000000",

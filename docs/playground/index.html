@@ -3,73 +3,199 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>@suranyx/ledger-core — Pure-BigInt Interactive Playground</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='24' fill='%230B0E14'/%3E%3Cpolygon points='36,4 84,4 116,36 116,44 96,44 76,24 44,24 24,44 24,52 96,68 96,76 84,88 72,88 72,76 44,70 16,60 4,48 4,36' fill='%23F8FAFC'/%3E%3Cpolygon points='4,76 24,76 44,96 76,96 96,76 96,68 116,68 116,84 84,116 36,116 4,84' fill='%23F8FAFC'/%3E%3Cpolygon points='28,46 82,58 92,74 38,62' fill='%230B0E14'/%3E%3C/svg%3E" />
+  <title>@suranyx/ledger-core — Pure-BigInt Global Playground</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B0E14'/%3E%3Crect x='14' y='18' width='22' height='7' rx='2' fill='%23F8FAFC'/%3E%3Crect x='28' y='39' width='22' height='7' rx='2' fill='%23F8FAFC'/%3E%3Crect x='14' y='29' width='36' height='6' rx='2' fill='%23D8CBB3'/%3E%3Ccircle cx='48' cy='21.5' r='3.5' fill='%2322C55E'/%3E%3Ccircle cx='16' cy='42.5' r='3.5' fill='%23D8CBB3'/%3E%3C/svg%3E" />
   <style>
     :root {
       color-scheme: dark;
       --bg: #0B0E14;
-      --panel: #111827;
-      --border: #1F2937;
-      --border-strong: #334155;
+      --panel: #111318;
+      --elevated: #1E1E1C;
+      --border: #27272A;
+      --border-strong: #3F3F46;
       --ink: #F8FAFC;
-      --muted: #94A3B8;
-      --green: #4ADE80;
+      --champagne: #D8CBB3;
+      --muted: #A1A1AA;
+      --green: #22C55E;
       --red: #F87171;
-      --sky: #38BDF8;
     }
-    * { box-sizing: border-box; }
-    body {
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
       margin: 0;
+      padding: 0;
+      max-width: 100%;
+      overflow-x: hidden;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background: var(--bg);
       color: var(--ink);
       line-height: 1.5;
     }
-    .wrap { max-width: 960px; width: 100%; min-width: 0; margin: 0 auto; padding: 32px 20px 64px; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 20px; margin-bottom: 24px; }
-    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-    h1 { margin: 0; font-size: 20px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
-    .sub { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
-    .pill { font-size: 11px; font-family: ui-monospace, monospace; padding: 4px 10px; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--green); }
-    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
-    .tab {
-      background: var(--panel); color: var(--muted); border: 1px solid var(--border);
-      padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; max-width: 100%;
+    .wrap {
+      width: 100%;
+      max-width: 980px;
+      min-width: 0;
+      margin: 0 auto;
+      padding: 28px 16px 56px;
     }
-    .tab.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; min-width: 0; max-width: 100%; }
-    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; min-width: 0; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 18px;
+      margin-bottom: 22px;
+      min-width: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; max-width: 100%; }
+    .brand > div { min-width: 0; }
+    h1 {
+      margin: 0;
+      font-size: 19px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--ink);
+      overflow-wrap: anywhere;
+    }
+    .sub { color: var(--muted); font-size: 13px; margin: 3px 0 0; overflow-wrap: anywhere; }
+    .pill {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      padding: 5px 11px;
+      border: 1px solid rgba(216, 203, 179, 0.35);
+      border-radius: 999px;
+      color: var(--champagne);
+      background: var(--elevated);
+      max-width: 100%;
+    }
+    .tabs, .regions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .tab, .region-btn {
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      max-width: 100%;
+      min-width: 0;
+      white-space: normal;
+      text-align: center;
+    }
+    .tab.active {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+    .region-btn.active {
+      background: var(--champagne);
+      color: var(--bg);
+      border-color: var(--champagne);
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .grid2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+      gap: 12px;
+      min-width: 0;
+      max-width: 100%;
+    }
     .grid2 > * { min-width: 0; max-width: 100%; }
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
     input, textarea, select {
-      width: 100%; max-width: 100%; min-width: 0; background: var(--bg); color: var(--ink); border: 1px solid var(--border-strong);
-      border-radius: 8px; padding: 10px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      background: var(--bg);
+      color: var(--ink);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
     }
     textarea { min-height: 110px; resize: vertical; }
-    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; align-items: center; }
     button.preset {
-      background: var(--bg); color: var(--ink); border: 1px solid var(--border-strong);
-      padding: 7px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; max-width: 100%;
+      background: var(--bg);
+      color: var(--champagne);
+      border: 1px solid var(--border-strong);
+      padding: 7px 11px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      max-width: 100%;
     }
-    button.preset:hover { border-color: var(--sky); }
-    .result-box { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px; font-family: ui-monospace, monospace; font-size: 13px; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; min-width: 0; max-width: 100%; overflow-x: auto; }
+    button.preset:hover { border-color: var(--champagne); }
+    .result-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 13px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      min-width: 0;
+      max-width: 100%;
+      overflow-x: auto;
+    }
     pre, code { max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
-    pre { overflow-x: auto; }
-    .table-wrap { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    pre { overflow-x: auto; margin: 0; }
+    .table-wrap {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin-top: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      min-width: 480px;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--champagne); font-size: 11.5px; background: var(--elevated); }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .good { color: var(--green); }
     .bad { color: var(--red); }
+    .note { color: var(--muted); font-size: 12px; margin: 10px 0 0; overflow-wrap: anywhere; }
     .hidden { display: none; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; font-family: ui-monospace, monospace; margin-top: 10px; }
-    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-size: 12px; }
-    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    footer { margin-top: 32px; color: var(--muted); font-size: 12px; text-align: center; }
-    footer a { color: var(--sky); text-decoration: none; }
+    footer {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+    footer a { color: var(--champagne); text-decoration: underline; text-underline-offset: 3px; }
     @media (max-width: 480px) {
-      .wrap { padding: 20px 14px 48px; }
-      .card { padding: 14px; }
-      th, td { padding: 8px 6px; font-size: 12px; }
+      .wrap { padding: 18px 12px 44px; }
+      .card { padding: 13px; }
+      .tab, .region-btn { padding: 8px 11px; font-size: 12px; }
+      th, td { padding: 8px 7px; font-size: 11.5px; }
     }
   </style>
 </head>
@@ -77,34 +203,37 @@
   <div class="wrap">
     <header>
       <div class="brand">
-        <svg width="36" height="36" viewBox="0 0 120 120" aria-hidden="true">
-          <polygon points="36,4 84,4 116,36 116,44 96,44 76,24 44,24 24,44 24,52 96,68 96,76 84,88 72,88 72,76 44,70 16,60 4,48 4,36" fill="#F8FAFC"/>
-          <polygon points="4,76 24,76 44,96 76,96 96,76 96,68 116,68 116,84 84,116 36,116 4,84" fill="#F8FAFC"/>
-          <polygon points="28,46 82,58 92,74 38,62" fill="#0B0E14"/>
+        <svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true" style="flex-shrink:0;">
+          <rect width="64" height="64" rx="14" fill="#1E1E1C" stroke="#D8CBB3" stroke-opacity="0.4" stroke-width="1.5"/>
+          <rect x="14" y="18" width="22" height="7" rx="2" fill="#F8FAFC"/>
+          <rect x="28" y="39" width="22" height="7" rx="2" fill="#F8FAFC"/>
+          <rect x="14" y="29" width="36" height="6" rx="2" fill="#D8CBB3"/>
+          <circle cx="48" cy="21.5" r="3.5" fill="#22C55E"/>
+          <circle cx="16" cy="42.5" r="3.5" fill="#D8CBB3"/>
         </svg>
         <div>
           <h1>@suranyx/ledger-core</h1>
-          <p class="sub">Zero-CDN, zero-backend browser playground — pure BigInt, DDE shield &amp; Tax Year 2026–27.</p>
+          <p class="sub">Zero-CDN, zero-backend browser playground — pure BigInt, DDE shield &amp; global tax/VAT lab.</p>
         </div>
       </div>
-      <span class="pill">0 Dependencies · 0n Drift · 100% Local</span>
+      <span class="pill">0 Deps · 0n Drift · 7-Tool MCP</span>
     </header>
 
-    <div class="tabs" role="tablist">
-      <button class="tab active" data-tab="float" type="button">1. Float vs BigInt Lab</button>
-      <button class="tab" data-tab="dde" type="button">2. DDE Formula Shield</button>
-      <button class="tab" data-tab="tax" type="button">3. Tax 2026–27 Optimizer</button>
+    <div class="tabs" role="tablist" aria-label="Playground labs">
+      <button class="tab active" data-tab="float" type="button" role="tab">1. Float vs BigInt Lab</button>
+      <button class="tab" data-tab="dde" type="button" role="tab">2. DDE Formula Shield</button>
+      <button class="tab" data-tab="tax" type="button" role="tab">3. Global Tax &amp; VAT Lab</button>
     </div>
 
     <section id="panel-float" class="card">
       <label for="float-input">Comma- or newline-separated decimal amounts (plus optional % tax rate):</label>
       <textarea id="float-input">0.10, 0.20, 19.99, 33.33, 0.07</textarea>
       <div class="btn-row">
-        <button class="preset" data-preset="classic" type="button">Preset: Classic 0.10 + 0.20</button>
-        <button class="preset" data-preset="bench" type="button">Preset: 3,000 Rows + 18% GST</button>
+        <button class="preset" data-preset="classic" type="button">Classic 0.10 + 0.20</button>
+        <button class="preset" data-preset="bench" type="button">3,000 Rows + 18% GST</button>
         <label style="display:inline-flex;align-items:center;gap:6px;margin:0 0 0 auto;">
           Tax %
-          <input id="tax-pct" type="number" min="0" max="50" value="18" style="width:76px;padding:6px 8px;" />
+          <input id="tax-pct" type="number" min="0" max="50" value="18" style="width:74px;padding:6px 8px;" />
         </label>
       </div>
       <div class="grid2">
@@ -124,38 +253,111 @@ Regular Vendor Payment
     </section>
 
     <section id="panel-tax" class="card hidden">
-      <p class="sub" style="margin-bottom:14px;">Indicative — Needs CA Review (Tax Year 2026–27 · Income-tax Act, 2025 · pure BigInt paise).</p>
-      <div class="grid2">
-        <div>
-          <label for="tax-rev">Annual Gross Revenue (INR)</label>
-          <input id="tax-rev" type="text" inputmode="numeric" value="4500000" />
+      <p class="note" style="margin:0 0 12px;">Indicative estimate — verify with a licensed CPA / CA / tax advisor. All math runs locally in exact integer <code>BigInt</code> minor units.</p>
+      <div class="regions" role="tablist" aria-label="Global tax jurisdictions">
+        <button class="region-btn active" data-region="US" type="button" role="tab">US ($)</button>
+        <button class="region-btn" data-region="UK" type="button" role="tab">UK (£)</button>
+        <button class="region-btn" data-region="EU_GLOBAL" type="button" role="tab">EU / Global (€)</button>
+        <button class="region-btn" data-region="IN" type="button" role="tab">India (₹)</button>
+      </div>
+
+      <div id="reg-US">
+        <div class="grid2">
+          <div>
+            <label for="us-profit">Annual Net Business Profit (USD)</label>
+            <input id="us-profit" type="text" inputmode="numeric" value="150000" />
+          </div>
+          <div>
+            <label for="us-note">2026 Federal Preview</label>
+            <div class="result-box" id="out-us-summary"></div>
+          </div>
         </div>
-        <div>
-          <label for="tax-exp">Annual Expenses (INR)</label>
-          <input id="tax-exp" type="text" inputmode="numeric" value="800000" />
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Entity</th><th class="num">Total Tax</th><th class="num">Net Kept</th><th class="num">Eff. Rate</th></tr></thead>
+            <tbody id="out-us-rows"></tbody>
+          </table>
         </div>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Rank</th><th>Structure (Indicative)</th><th class="num">Total Tax</th><th class="num">Net Kept</th><th class="num">Eff. Rate</th></tr>
-          </thead>
-          <tbody id="out-tax"></tbody>
-        </table>
+
+      <div id="reg-UK" class="hidden">
+        <div class="grid2">
+          <div>
+            <label for="uk-profit">Annual Net Profit (GBP)</label>
+            <input id="uk-profit" type="text" inputmode="numeric" value="120000" />
+          </div>
+          <div>
+            <label for="uk-vat-flag">£90,000 VAT Registration Check</label>
+            <div class="result-box" id="out-uk-summary"></div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Structure</th><th class="num">Tax / CT</th><th class="num">Net Kept</th><th class="num">Eff. Rate</th></tr></thead>
+            <tbody id="out-uk-rows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="reg-EU_GLOBAL" class="hidden">
+        <div class="grid2">
+          <div>
+            <label for="eu-gross">Invoice Gross Amount (EUR)</label>
+            <input id="eu-gross" type="text" inputmode="decimal" value="99.99" />
+          </div>
+          <div>
+            <label for="eu-rate">VAT / GST Rate (%)</label>
+            <input id="eu-rate" type="number" min="0" max="30" step="0.5" value="20" />
+          </div>
+        </div>
+        <div class="result-box" id="out-eu-summary" style="margin-top:12px;"></div>
+      </div>
+
+      <div id="reg-IN" class="hidden">
+        <div class="grid2">
+          <div>
+            <label for="tax-rev">Annual Gross Revenue (INR)</label>
+            <input id="tax-rev" type="text" inputmode="numeric" value="4500000" />
+          </div>
+          <div>
+            <label for="tax-exp">Annual Expenses (INR)</label>
+            <input id="tax-exp" type="text" inputmode="numeric" value="800000" />
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Rank</th><th>Structure (TY 2026–27)</th><th class="num">Total Tax</th><th class="num">Net Kept</th><th class="num">Eff. Rate</th></tr></thead>
+            <tbody id="out-tax"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
     <footer>
-      No network requests. No telemetry. Pure browser <code>BigInt</code>.<br />
-      MIT © 2026 Suranyx · <a href="https://github.com/Suranyx-Intelligence/suranyx-ledger-core">GitHub</a> · <a href="https://app.suranyx.com">Suranyx</a>
+      Zero network calls. Zero telemetry. Pure browser <code>BigInt</code>.<br />
+      MIT © 2026 Suranyx · <a href="https://github.com/Suranyx-Intelligence/suranyx-ledger-core">GitHub</a> · <a href="https://app.suranyx.com/demo">Suranyx Live Demo</a>
     </footer>
   </div>
 
   <script>
     const INVISIBLE_RE = /[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF\u00AD]/g;
     const PREFIX_RE = /^[=+\-@\t\r\n|\uFF1D\uFF0B\uFF0D\uFF20\uFF5C]/;
+    const mulBps = (amt, bps) => (amt * bps + 5000n) / 10000n;
+    const divHalfUp = (num, den) => (num <= 0n || den <= 0n) ? 0n : (num * 2n + den) / (den * 2n);
+    const fmtMinor = (sym, minor) => {
+      const neg = minor < 0n;
+      const a = neg ? -minor : minor;
+      const whole = (a / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      const frac = (a % 100n).toString().padStart(2, '0');
+      return `${neg ? '-' : ''}${sym}${whole}.${frac}`;
+    };
+    const fmtPct = (num, den) => {
+      if (den <= 0n) return '0.00%';
+      const bps = (num * 10000n + den / 2n) / den;
+      return `${(bps / 100n).toString()}.${(bps % 100n).toString().padStart(2, '0')}%`;
+    };
 
-    // Tabs
+    // Main Lab Tabs
     document.querySelectorAll('.tab').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab').forEach((b) => b.classList.remove('active'));
@@ -163,6 +365,18 @@ Regular Vendor Payment
         const id = btn.dataset.tab;
         ['float', 'dde', 'tax'].forEach((k) => {
           document.getElementById('panel-' + k).classList.toggle('hidden', k !== id);
+        });
+      });
+    });
+
+    // Global Tax Region Switcher
+    document.querySelectorAll('.region-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.region-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const r = btn.dataset.region;
+        ['US', 'UK', 'EU_GLOBAL', 'IN'].forEach((k) => {
+          document.getElementById('reg-' + k).classList.toggle('hidden', k !== r);
         });
       });
     });
@@ -175,11 +389,6 @@ Regular Vendor Payment
       const whole = BigInt(m[2]);
       const frac = BigInt((m[3] || '').slice(0, 2).padEnd(2, '0'));
       return sign * (whole * 100n + frac);
-    }
-    function fmtBig(minor) {
-      const neg = minor < 0n;
-      const a = neg ? -minor : minor;
-      return (neg ? '-' : '') + (a / 100n).toString() + '.' + (a % 100n).toString().padStart(2, '0');
     }
     function runFloatLab(multiplier = 1) {
       const raw = document.getElementById('float-input').value;
@@ -202,7 +411,7 @@ Regular Vendor Payment
       document.getElementById('out-float').textContent =
         `Rows: ${count}\nTotal: ${fSum.toFixed(10)}\nDivergence: ${drift.toFixed(10)}`;
       document.getElementById('out-bigint').textContent =
-        `Rows: ${count}\nTotal: ${fmtBig(bSum)}\nDrift: 0n (EXACT ZERO DRIFT)`;
+        `Rows: ${count}\nTotal: ${fmtMinor('', bSum)}\nDrift: 0n (EXACT ZERO DRIFT)`;
     }
     document.getElementById('float-input').addEventListener('input', () => runFloatLab(1));
     document.getElementById('tax-pct').addEventListener('input', () => runFloatLab(1));
@@ -246,15 +455,107 @@ Regular Vendor Payment
     document.getElementById('dde-input').addEventListener('input', runDde);
     runDde();
 
-    // 3. Pure-BigInt Tax Year 2026-27 Entity Preview (New Regime slabs + Sec 157 rebate + 4% cess)
-    const mulBps = (amt, bps) => (amt * bps + 5000n) / 10000n;
+    // 3A. US 2026 Federal Preview (pure BigInt cents)
+    function usProg(taxable) {
+      const b = [
+        [1215000n, 1000n], [4945000n, 1200n], [10540000n, 2200n],
+        [20120000n, 2400n], [25560000n, 3200n], [63900000n, 3500n], [null, 3700n],
+      ];
+      let rem = taxable > 0n ? taxable : 0n, prev = 0n, tax = 0n;
+      for (const [top, rate] of b) {
+        if (rem <= 0n) break;
+        const w = top === null ? rem : (top > prev ? top - prev : 0n);
+        const s = rem < w ? rem : w;
+        tax += mulBps(s, rate);
+        rem -= s;
+        if (top !== null) prev = top;
+      }
+      return tax;
+    }
+    function runUs() {
+      const p = BigInt((document.getElementById('us-profit').value || '0').replace(/\D/g, '') || '0') * 100n;
+      const oasdiCap = 17610000n;
+      const stdDed = 1575000n;
+      const seBase = mulBps(p, 9235n);
+      const seTax = mulBps(seBase < oasdiCap ? seBase : oasdiCap, 1240n) + mulBps(seBase, 290n);
+      const preQbi = p > divHalfUp(seTax, 2n) ? p - divHalfUp(seTax, 2n) : 0n;
+      const llcTax = usProg(preQbi > mulBps(preQbi, 2000n) + stdDed ? preQbi - mulBps(preQbi, 2000n) - stdDed : 0n) + seTax;
+      const defSal = mulBps(p, 4000n) > 6000000n ? mulBps(p, 4000n) : 6000000n;
+      const sal = defSal < p ? defSal : p;
+      const fica = mulBps(sal < oasdiCap ? sal : oasdiCap, 1240n) + mulBps(sal, 290n);
+      const dist = p > sal + divHalfUp(fica, 2n) ? p - sal - divHalfUp(fica, 2n) : 0n;
+      const sTax = usProg((sal + dist) > mulBps(dist, 2000n) + stdDed ? (sal + dist) - mulBps(dist, 2000n) - stdDed : 0n) + fica;
+      const cTax = mulBps(p, 2100n);
+      const list = [
+        ['Sole Prop / LLC', llcTax],
+        ['S-Corp (Salary + K-1)', sTax],
+        ['C-Corp (21% Fed)', cTax],
+      ];
+      let best = list[0];
+      for (const item of list) if (item[1] < best[1]) best = item;
+      const qBase = best[1] / 4n;
+      const q4 = best[1] - qBase * 3n;
+      document.getElementById('out-us-summary').textContent =
+        `Lowest: ${best[0]}\nQ1-Q3: ${fmtMinor('$', qBase)} | Q4: ${fmtMinor('$', q4)}\nQuarterly drift: 0n`;
+      document.getElementById('out-us-rows').innerHTML = list.map(([label, tax]) => {
+        const kept = p > tax ? p - tax : 0n;
+        return `<tr><td>${label}</td><td class="num">${fmtMinor('$', tax)}</td><td class="num">${fmtMinor('$', kept)}</td><td class="num">${fmtPct(tax, p)}</td></tr>`;
+      }).join('');
+    }
+    document.getElementById('us-profit').addEventListener('input', runUs);
+    runUs();
+
+    // 3B. UK 2026-27 Sole Trader vs Ltd (pure BigInt pence)
+    function runUk() {
+      const p = BigInt((document.getElementById('uk-profit').value || '0').replace(/\D/g, '') || '0') * 100n;
+      const pa = p > 10000000n ? (1257000n > (p - 10000000n) / 2n ? 1257000n - (p - 10000000n) / 2n : 0n) : 1257000n;
+      const ti = p > pa ? p - pa : 0n;
+      const basic = ti < 3770000n ? ti : 3770000n;
+      const higherTop = 12514000n > pa ? 12514000n - pa : 0n;
+      const higherCap = ti < higherTop ? ti : higherTop;
+      const higher = higherCap > basic ? higherCap - basic : 0n;
+      const addl = ti > basic + higher ? ti - basic - higher : 0n;
+      const it = mulBps(basic, 2000n) + mulBps(higher, 4000n) + mulBps(addl, 4500n);
+      const nicMain = p > 1257000n ? ((p < 5027000n ? p : 5027000n) - 1257000n) : 0n;
+      const nicHigh = p > 5027000n ? p - 5027000n : 0n;
+      const soleTax = it + mulBps(nicMain, 600n) + mulBps(nicHigh, 200n);
+      let ct = 0n, band = 'SMALL_PROFITS_19';
+      if (p <= 5000000n) ct = mulBps(p, 1900n);
+      else if (p >= 25000000n) { ct = mulBps(p, 2500n); band = 'MAIN_RATE_25'; }
+      else {
+        const mr = divHalfUp((25000000n - p) * 3n, 200n);
+        ct = mulBps(p, 2500n) - mr;
+        band = 'MARGINAL_RELIEF';
+      }
+      document.getElementById('out-uk-summary').textContent =
+        `${p >= 9000000n ? 'VAT THRESHOLD REACHED (>= £90,000)' : 'Below £90,000 VAT threshold'}\nLtd band: ${band}`;
+      document.getElementById('out-uk-rows').innerHTML = [
+        ['Sole Trader (IT + NIC)', soleTax],
+        ['UK Ltd (Corp Tax)', ct],
+      ].map(([l, t]) => `<tr><td>${l}</td><td class="num">${fmtMinor('£', t)}</td><td class="num">${fmtMinor('£', p > t ? p - t : 0n)}</td><td class="num">${fmtPct(t, p)}</td></tr>`).join('');
+    }
+    document.getElementById('uk-profit').addEventListener('input', runUk);
+    runUk();
+
+    // 3C. EU / Global VAT Inclusive Splitter (0n drift)
+    function runEu() {
+      const m = /^(\d+)(?:\.(\d+))?$/.exec((document.getElementById('eu-gross').value || '0').trim());
+      const gross = m ? BigInt(m[1]) * 100n + BigInt((m[2] || '').slice(0, 2).padEnd(2, '0')) : 0n;
+      const bps = BigInt(Math.round(Math.max(0, Math.min(30, Number(document.getElementById('eu-rate').value) || 0)) * 100));
+      const net = divHalfUp(gross * 10000n, 10000n + bps);
+      const tax = gross - net;
+      document.getElementById('out-eu-summary').textContent =
+        `Net   : ${fmtMinor('€', net)} (${net.toString()}n)\nTax   : ${fmtMinor('€', tax)} (${tax.toString()}n)\nGross : ${fmtMinor('€', gross)} (${gross.toString()}n)\nConserved (net + tax === gross): ${net + tax === gross} (drift=0n)`;
+    }
+    document.getElementById('eu-gross').addEventListener('input', runEu);
+    document.getElementById('eu-rate').addEventListener('input', runEu);
+    runEu();
+
+    // 3D. India TY 2026-27 Entity Preview
     const fmtInr = (rupees) => '₹' + rupees.toLocaleString('en-IN');
     function newRegimeTaxRupees(incomeR) {
       let rem = incomeR > 0n ? incomeR : 0n;
-      const slabs = [
-        [400000n, 0n], [400000n, 500n], [400000n, 1000n],
-        [400000n, 1500n], [400000n, 2000n], [400000n, 2500n],
-      ];
+      const slabs = [[400000n, 0n], [400000n, 500n], [400000n, 1000n], [400000n, 1500n], [400000n, 2000n], [400000n, 2500n]];
       let tax = 0n;
       for (const [band, rate] of slabs) {
         const slice = rem > band ? band : rem;
@@ -262,31 +563,24 @@ Regular Vendor Payment
         rem -= slice;
       }
       if (rem > 0n) tax += mulBps(rem, 3000n);
-      if (incomeR <= 1200000n) {
-        const reb = tax > 60000n ? 60000n : tax;
-        tax -= reb;
-      } else if (incomeR - 1200000n < tax) {
-        tax = incomeR - 1200000n;
-      }
-      const cess = mulBps(tax, 400n);
-      return tax + cess;
+      if (incomeR <= 1200000n) tax -= (tax > 60000n ? 60000n : tax);
+      else if (incomeR - 1200000n < tax) tax = incomeR - 1200000n;
+      return tax + mulBps(tax, 400n);
     }
     function runTax() {
       const rev = BigInt((document.getElementById('tax-rev').value || '0').replace(/\D/g, '') || '0');
       const exp = BigInt((document.getElementById('tax-exp').value || '0').replace(/\D/g, '') || '0');
       const profit = rev > exp ? rev - exp : 0n;
       const rows = [
-        { label: 'Sole Prop — Presumptive (Sec 58 · 50% Prof.)', tax: rev <= 7500000n ? newRegimeTaxRupees((rev + 1n) / 2n) : null },
-        { label: 'Private Limited (Sec 200 · 22% + 10% + 4%)', tax: mulBps(profit, 2517n) },
+        { label: 'Sole Prop — Presumptive (Sec 58)', tax: rev <= 7500000n ? newRegimeTaxRupees((rev + 1n) / 2n) : null },
+        { label: 'Private Limited (Sec 200 · 22%)', tax: mulBps(profit, 2517n) },
         { label: 'Sole Prop — Books (New Regime)', tax: newRegimeTaxRupees(profit) },
-        { label: 'LLP (30% + 4% Cess flat preview)', tax: mulBps(profit, 3120n) },
+        { label: 'LLP (30% + 4% Cess)', tax: mulBps(profit, 3120n) },
       ].sort((a, b) => (a.tax === null ? 1 : b.tax === null ? -1 : a.tax < b.tax ? -1 : 1));
-      const tbody = document.getElementById('out-tax');
-      tbody.innerHTML = rows.map((r, i) => {
+      document.getElementById('out-tax').innerHTML = rows.map((r, i) => {
         if (r.tax === null) return `<tr><td>-</td><td>${r.label}</td><td class="num">Ineligible</td><td class="num">-</td><td class="num">-</td></tr>`;
         const kept = profit > r.tax ? profit - r.tax : 0n;
-        const rate = profit > 0n ? ((r.tax * 10000n + profit / 2n) / profit) : 0n;
-        return `<tr><td class="${i === 0 ? 'good' : ''}">#${i + 1}</td><td>${r.label}</td><td class="num">${fmtInr(r.tax)}</td><td class="num">${fmtInr(kept)}</td><td class="num">${(Number(rate) / 100).toFixed(2)}%</td></tr>`;
+        return `<tr><td class="${i === 0 ? 'good' : ''}">#${i + 1}</td><td>${r.label}</td><td class="num">${fmtInr(r.tax)}</td><td class="num">${fmtInr(kept)}</td><td class="num">${fmtPct(r.tax, profit)}</td></tr>`;
       }).join('');
     }
     document.getElementById('tax-rev').addEventListener('input', runTax);

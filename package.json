@@ -1,7 +1,7 @@
 {
   "name": "@suranyx/ledger-core",
   "version": "0.1.0",
-  "description": "Zero-dependency pure-BigInt double-entry ledger, hostile-file parser firewall, O(N) 3-way reconciler, Excel DDE shield, CLI dev tool, stdio MCP server for AI agents, and browser-safe Income-tax Act 2025 engine.",
+  "description": "Zero-dependency pure-BigInt double-entry ledger, 7-currency & 4-jurisdiction global tax engine, hostile-file parser firewall, O(N) 3-way reconciler, Excel DDE shield, CLI dev tool, and 7-tool stdio MCP server for AI agents.",
   "author": "Suranyx Engineering <engineering@suranyx.com>",
   "license": "MIT",
   "type": "module",
@@ -19,6 +19,10 @@
     "./ledger": {
       "types": "./dist/ledger/index.d.ts",
       "import": "./dist/ledger/index.js"
+    },
+    "./global": {
+      "types": "./dist/global/index.d.ts",
+      "import": "./dist/global/index.js"
     },
     "./tax": {
       "types": "./dist/tax/index.d.ts",

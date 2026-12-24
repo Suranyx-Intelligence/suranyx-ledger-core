@@ -24,4 +24,6 @@ jobs:
       - run: node dist/cli.js demo
       - run: node dist/cli.js bench --rows 10000
       - run: node dist/cli.js tax --revenue 4500000 --expenses 800000 --mode entity
+      - run: node dist/cli.js tax --region US --profit 150000
+      - run: node dist/cli.js tax --region UK --profit 120000
       - run: node dist/cli.js inspect examples/samples/mercury-usd.csv --json

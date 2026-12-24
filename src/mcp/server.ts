@@ -47,6 +47,13 @@ import {
   formatInrPaise,
   parseRupeeStringToPaise,
 } from "../tax/index.js";
+import {
+  GLOBAL_TAX_DISCLAIMER,
+  evaluateGlobalTaxScenario,
+  splitTaxInclusiveOrExclusiveMinor,
+  type GlobalCorporatePreset,
+  type GlobalCurrencyCode,
+} from "../global/index.js";
 
 export const MCP_PROTOCOL_VERSION = "2024-11-05";
 export const MCP_SERVER_NAME = "@suranyx/ledger-core";
@@ -215,6 +222,44 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
         tds: { type: "string", description: "TDS credit in INR (for mode='advance')." },
         isPresumptiveSec58: { type: "boolean", description: "Presumptive Sec 58 single March-15 advance tax flag." },
       },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "calculate_global_tax_and_vat",
+    description:
+      "Pure-BigInt global tax & VAT/GST estimator for US (2026 Federal LLC vs S-Corp vs C-Corp), UK (2026-27 Sole Trader vs Ltd with marginal relief + £90k VAT threshold), EU/Global (UAE 9% CT / 5% VAT, Singapore 17% CT / 9% GST, EU inclusive/exclusive VAT splitter), and India (TY 2026-27). Zero float drift.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        jurisdiction: {
+          type: "string",
+          enum: ["US", "UK", "EU_GLOBAL", "IN"],
+          description: "Target tax jurisdiction.",
+        },
+        profit: { type: "string", description: "Annual net profit in major currency units (e.g. '150000')." },
+        gross: { type: "string", description: "Invoice amount in major units for exact VAT/GST split (e.g. '99.99')." },
+        turnover: { type: "string", description: "Annual turnover in major units (UK VAT check)." },
+        salary: { type: "string", description: "Optional US S-Corp reasonable salary in major units." },
+        revenue: { type: "string", description: "Annual gross revenue in INR (for jurisdiction='IN')." },
+        expenses: { type: "string", description: "Annual business expenses in INR (for jurisdiction='IN')." },
+        currency: {
+          type: "string",
+          enum: ["USD", "EUR", "GBP", "INR", "AED", "SGD"],
+          description: "ISO-4217 currency code for EU_GLOBAL.",
+        },
+        preset: {
+          type: "string",
+          enum: ["UAE_CT_9", "SINGAPORE_CT_17", "EU_CUSTOM"],
+          description: "Corporate preset for EU_GLOBAL.",
+        },
+        vatBps: { type: "integer", minimum: 0, maximum: 3000, description: "VAT/GST rate in basis points (e.g. 2000 = 20%)." },
+        vatMode: { type: "string", enum: ["EXCLUSIVE", "INCLUSIVE"], description: "VAT split mode (default 'INCLUSIVE' when gross given)." },
+        customCorpRateBps: { type: "integer", minimum: 0, maximum: 5000, description: "Custom corporate tax rate in bps for EU_CUSTOM." },
+        settledCash: { type: "string", description: "Optional settled cash for integer runway impact days." },
+        monthlyBurn: { type: "string", description: "Optional monthly net burn for integer runway impact days." },
+      },
+      required: ["jurisdiction"],
       additionalProperties: false,
     },
   },
@@ -612,6 +657,106 @@ function executeCalculateTax2026(args: Record<string, unknown>) {
   });
 }
 
+function parseMajorToMinorSafe(raw: unknown, fallback = "0"): bigint {
+  const s = typeof raw === "string" && raw.trim() ? raw.trim() : fallback;
+  const cleaned = s.replace(/[,\s]/g, "");
+  if (!/^\d+(?:\.\d{0,2})?$/.test(cleaned)) {
+    throw new Error(`Invalid major decimal amount: "${s}"`);
+  }
+  const [w = "0", f = ""] = cleaned.split(".");
+  return BigInt(w || "0") * 100n + BigInt(f.padEnd(2, "0"));
+}
+
+function executeCalculateGlobalTaxAndVat(args: Record<string, unknown>) {
+  const jurisdiction = typeof args.jurisdiction === "string" ? args.jurisdiction.toUpperCase() : "";
+  if (jurisdiction === "US") {
+    const res = evaluateGlobalTaxScenario({
+      jurisdiction: "US",
+      netProfitCents: parseMajorToMinorSafe(args.profit, "150000"),
+      reasonableSalaryCents: args.salary !== undefined ? parseMajorToMinorSafe(args.salary) : undefined,
+    });
+    if (res.jurisdiction !== "US") return callToolError("Unexpected US result");
+    const qSum = res.quarterlyScheduleBestEntity.reduce((a, q) => a + q.amountCents, 0n);
+    const bestTax = res.entities.find((e) => e.entity === res.lowestTaxEntity)?.totalTaxCents ?? 0n;
+    return callToolText({
+      ...res,
+      drift: (bestTax - qSum).toString() + "n",
+      disclaimer: GLOBAL_TAX_DISCLAIMER,
+    });
+  }
+  if (jurisdiction === "UK") {
+    const profitPence = parseMajorToMinorSafe(args.profit, "120000");
+    const res = evaluateGlobalTaxScenario({
+      jurisdiction: "UK",
+      netProfitPence: profitPence,
+      annualTurnoverPence: args.turnover !== undefined ? parseMajorToMinorSafe(args.turnover) : profitPence,
+    });
+    return callToolText({ ...res, drift: "0n", disclaimer: GLOBAL_TAX_DISCLAIMER });
+  }
+  if (jurisdiction === "EU_GLOBAL") {
+    const rawCur = typeof args.currency === "string" ? args.currency.toUpperCase() : "EUR";
+    const currency: Exclude<GlobalCurrencyCode, "JPY"> =
+      rawCur === "USD" || rawCur === "GBP" || rawCur === "INR" || rawCur === "AED" || rawCur === "SGD" || rawCur === "EUR"
+        ? rawCur
+        : "EUR";
+    const presetRaw = typeof args.preset === "string" ? args.preset.toUpperCase() : currency === "AED" ? "UAE_CT_9" : currency === "SGD" ? "SINGAPORE_CT_17" : "EU_CUSTOM";
+    const preset: GlobalCorporatePreset =
+      presetRaw === "UAE_CT_9" || presetRaw === "SINGAPORE_CT_17" ? presetRaw : "EU_CUSTOM";
+    const vatRateBps =
+      typeof args.vatBps === "number" && Number.isInteger(args.vatBps)
+        ? BigInt(args.vatBps)
+        : preset === "UAE_CT_9"
+          ? 500n
+          : preset === "SINGAPORE_CT_17"
+            ? 900n
+            : 1_900n;
+    const vatMode: "EXCLUSIVE" | "INCLUSIVE" =
+      args.vatMode === "EXCLUSIVE" ? "EXCLUSIVE" : "INCLUSIVE";
+    if (args.gross !== undefined) {
+      const split = splitTaxInclusiveOrExclusiveMinor({
+        amountMinor: parseMajorToMinorSafe(args.gross, "99.99"),
+        currency,
+        rateBps: vatRateBps,
+        taxMode: vatMode,
+      });
+      return callToolText({
+        jurisdiction: "EU_GLOBAL",
+        mode: "VAT_SPLIT",
+        ...split,
+        drift: split.conservationBalanced ? "0n" : "DRIFT",
+      });
+    }
+    const res = evaluateGlobalTaxScenario({
+      jurisdiction: "EU_GLOBAL",
+      preset,
+      currency,
+      netProfitMinor: parseMajorToMinorSafe(args.profit, "500000"),
+      vatRateBps,
+      vatMode,
+      customCorpRateBps:
+        typeof args.customCorpRateBps === "number" && Number.isInteger(args.customCorpRateBps)
+          ? BigInt(args.customCorpRateBps)
+          : undefined,
+      settledCashMinor: args.settledCash !== undefined ? parseMajorToMinorSafe(args.settledCash) : undefined,
+      monthlyBurnMinor: args.monthlyBurn !== undefined ? parseMajorToMinorSafe(args.monthlyBurn) : undefined,
+    });
+    return callToolText({ ...res, drift: "0n", disclaimer: GLOBAL_TAX_DISCLAIMER });
+  }
+  if (jurisdiction === "IN") {
+    const res = evaluateGlobalTaxScenario({
+      jurisdiction: "IN",
+      indiaInput: {
+        annualGrossRevenuePaise: parseRupeeStringToPaise(typeof args.revenue === "string" ? args.revenue : "4500000"),
+        annualBusinessExpensesPaise: parseRupeeStringToPaise(typeof args.expenses === "string" ? args.expenses : "800000"),
+        category: "PROFESSION",
+        digitalReceiptsPercentBps: 10_000n,
+      },
+    });
+    return callToolText({ ...res, drift: "0n", disclaimer: GLOBAL_TAX_DISCLAIMER });
+  }
+  return callToolError("Parameter 'jurisdiction' must be one of 'US', 'UK', 'EU_GLOBAL', or 'IN'.");
+}
+
 function executeVerifyAuditManifest(args: Record<string, unknown>) {
   const action =
     args.action === "verify" || (args.action !== "build" && isRecord(args.manifest))
@@ -721,6 +866,8 @@ export function handleMcpMessage(message: unknown): JsonRpcResponse | null {
             return { jsonrpc: "2.0", id, result: executeSanitizeCsvDde(args) };
           case "calculate_tax_2026":
             return { jsonrpc: "2.0", id, result: executeCalculateTax2026(args) };
+          case "calculate_global_tax_and_vat":
+            return { jsonrpc: "2.0", id, result: executeCalculateGlobalTaxAndVat(args) };
           case "verify_audit_manifest":
             return { jsonrpc: "2.0", id, result: executeVerifyAuditManifest(args) };
           default:

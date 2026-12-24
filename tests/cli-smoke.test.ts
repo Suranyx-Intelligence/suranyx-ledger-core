@@ -203,4 +203,31 @@ describe("suranyx-ledger CLI smoke tests", () => {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it("runs tax --region US cleanly with 0n quarterly drift", () => {
+    const out = runCli(["tax", "--region", "US", "--profit", "150000"]);
+    expect(out).toContain("US 2026 Federal Business Estimator");
+    expect(out).toContain("drift=0n");
+    expect(out).toContain("C-Corp");
+  });
+
+  it("runs tax --region UK cleanly with marginal relief & VAT threshold check", () => {
+    const out = runCli(["tax", "--region", "UK", "--profit", "120000"]);
+    expect(out).toContain("UK 2026-27 Business Tax Estimator");
+    expect(out).toContain("MARGINAL_RELIEF_19_TO_25");
+    expect(out).toContain("REACHED");
+  });
+
+  it("runs tax --region EU_GLOBAL --gross 99.99 --vat-bps 2000 --currency EUR cleanly", () => {
+    const out = runCli(["tax", "--region", "EU_GLOBAL", "--gross", "99.99", "--vat-bps", "2000", "--currency", "EUR"]);
+    expect(out).toContain("VAT/GST Exact Splitter (EUR)");
+    expect(out).toContain("balanced=true (drift=0n)");
+  });
+
+  it("runs tax --region US --json returning valid BigInt-serialized JSON", () => {
+    const out = runCli(["tax", "--region", "US", "--profit", "150000", "--json"]);
+    const parsed = JSON.parse(out) as { jurisdiction: string; entities: unknown[] };
+    expect(parsed.jurisdiction).toBe("US");
+    expect(parsed.entities.length).toBe(3);
+  });
 });

@@ -1,37 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-label="@suranyx/ledger-core — Zero-dependency pure-BigInt double-entry ledger, reconciler, CLI and MCP server">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-label="JS Number Float drift vs @suranyx/ledger-core BigInt 0n drift">
   <defs>
-    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#182030" stroke-width="1"/>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1E1E1C" stroke-width="1"/>
     </pattern>
   </defs>
-  <rect width="1280" height="360" fill="#0B0E14"/>
-  <rect width="1280" height="360" fill="url(#grid)" opacity="0.55"/>
-  <rect x="1" y="1" width="1278" height="358" rx="14" fill="none" stroke="#1F2937" stroke-width="2"/>
+  <rect width="1280" height="360" rx="16" fill="#0B0E14"/>
+  <rect width="1280" height="360" rx="16" fill="url(#grid)" opacity="0.65"/>
+  <rect x="1" y="1" width="1278" height="358" rx="15" fill="none" stroke="#D8CBB3" stroke-opacity="0.22" stroke-width="1.5"/>
 
-  <!-- Geometric Octagonal S Monogram -->
-  <g transform="translate(88, 92) scale(1.12)">
-    <polygon points="36,4 84,4 116,36 116,44 96,44 76,24 44,24 24,44 24,52 96,68 96,76 84,88 72,88 72,76 44,70 16,60 4,48 4,36" fill="#F8FAFC"/>
-    <polygon points="4,76 24,76 44,96 76,96 96,76 96,68 116,68 116,84 84,116 36,116 4,84" fill="#F8FAFC"/>
-    <polygon points="28,46 82,58 92,74 38,62" fill="#0B0E14"/>
+  <!-- Top eyebrow & mark -->
+  <g transform="translate(56, 38)">
+    <rect width="42" height="42" rx="9" fill="#1E1E1C" stroke="#D8CBB3" stroke-opacity="0.4"/>
+    <rect x="9" y="12" width="14" height="4.5" rx="1.2" fill="#F8FAFC"/>
+    <rect x="19" y="25.5" width="14" height="4.5" rx="1.2" fill="#F8FAFC"/>
+    <rect x="9" y="19" width="24" height="4" rx="1.2" fill="#D8CBB3"/>
+    <circle cx="31" cy="14.2" r="2.2" fill="#22C55E"/>
+    <text x="58" y="20" fill="#D8CBB3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600" letter-spacing="1.4">SURANYX OPEN CORE · @SURANYX/LEDGER-CORE</text>
+    <text x="58" y="39" fill="#9CA3AF" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">Stop AI agents &amp; IEEE-754 floats from hallucinating money.</text>
   </g>
 
-  <!-- Title & Hook -->
-  <text x="276" y="146" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="48" font-weight="700" letter-spacing="-1">@suranyx/ledger-core</text>
-  <text x="278" y="192" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="22" font-weight="400">Stop AI agents &amp; IEEE-754 floats from hallucinating money.</text>
-  <text x="278" y="222" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="22" font-weight="400">Zero-dep double-entry ledger, reconciler, CLI &amp; MCP server.</text>
+  <!-- Main side-by-side comparison cards -->
+  <g transform="translate(56, 110)">
+    <!-- Left: Float drift -->
+    <rect width="560" height="162" rx="12" fill="#111318" stroke="#EF4444" stroke-opacity="0.45" stroke-width="1.5"/>
+    <text x="28" y="36" fill="#F87171" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700" letter-spacing="0.8">✕  JS NUMBER FLOAT (IEEE-754 · 3,000 ROWS + 18% GST)</text>
+    <text x="28" y="88" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="34" font-weight="700">$38,012.5199999998</text>
+    <rect x="28" y="110" width="218" height="30" rx="6" fill="#2A1215" stroke="#EF4444" stroke-opacity="0.4"/>
+    <text x="42" y="130" fill="#FCA5A5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="700">Drift: $3.48 ERROR</text>
+    <text x="266" y="130" fill="#9CA3AF" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">Silent compounding rounding bug</text>
+  </g>
 
-  <!-- 4 Crisp Metric Pills -->
-  <g transform="translate(278, 256)" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14" font-weight="600">
-    <rect x="0" y="0" width="184" height="40" rx="8" fill="#111827" stroke="#334155"/>
-    <text x="92" y="25" text-anchor="middle" fill="#E2E8F0">0 Runtime Deps</text>
+  <g transform="translate(664, 110)">
+    <!-- Right: BigInt exact -->
+    <rect width="560" height="162" rx="12" fill="#111318" stroke="#22C55E" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="28" y="36" fill="#22C55E" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700" letter-spacing="0.8">✓  @SURANYX/LEDGER-CORE (PURE BIGINT MINOR UNITS)</text>
+    <text x="28" y="88" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="40" font-weight="700">$38,016.00</text>
+    <rect x="28" y="110" width="168" height="30" rx="6" fill="#0B2214" stroke="#22C55E" stroke-opacity="0.45"/>
+    <text x="44" y="130" fill="#4ADE80" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="700">Drift: 0n EXACT</text>
+    <text x="214" y="130" fill="#D8CBB3" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">Σ Debits = Σ Credits conserved</text>
+  </g>
 
-    <rect x="200" y="0" width="218" height="40" rx="8" fill="#111827" stroke="#334155"/>
-    <text x="309" y="25" text-anchor="middle" fill="#E2E8F0">Pure BigInt (0n Drift)</text>
-
-    <rect x="434" y="0" width="224" height="40" rx="8" fill="#111827" stroke="#334155"/>
-    <text x="546" y="25" text-anchor="middle" fill="#E2E8F0">10,000 Rows in 252ms</text>
-
-    <rect x="674" y="0" width="232" height="40" rx="8" fill="#111827" stroke="#334155"/>
-    <text x="790" y="25" text-anchor="middle" fill="#4ADE80">MCP Server (6 Tools)</text>
+  <!-- Bottom feature strip -->
+  <g transform="translate(56, 304)">
+    <text x="0" y="18" fill="#D8CBB3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="600">0 Runtime Deps  ·  7 Currencies  ·  4 Tax Jurisdictions  ·  7-Tool MCP Server  ·  MIT</text>
+    <text x="1168" y="18" text-anchor="end" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">npx -y @suranyx/ledger-core mcp</text>
   </g>
 </svg>

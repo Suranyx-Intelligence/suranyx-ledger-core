@@ -54,7 +54,7 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
     });
   });
 
-  it("lists all 6 deterministic financial tools with object schemas", () => {
+  it("lists all 7 deterministic financial tools with object schemas", () => {
     const res = handleMcpMessage({ jsonrpc: "2.0", id: 2, method: "tools/list" });
     const tools = (res?.result as { tools: typeof MCP_TOOL_DEFINITIONS }).tools;
     expect(tools.map((t) => t.name)).toEqual([
@@ -63,11 +63,84 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
       "reconcile_three_way",
       "sanitize_csv_dde",
       "calculate_tax_2026",
+      "calculate_global_tax_and_vat",
       "verify_audit_manifest",
     ]);
     for (const tool of tools) {
       expect(tool.inputSchema.type).toBe("object");
     }
+  });
+
+  it("calculate_global_tax_and_vat handles US, UK, EU_GLOBAL VAT split, and IN with 0n drift", () => {
+    const us = parseToolText(
+      handleMcpMessage({
+        jsonrpc: "2.0",
+        id: 31,
+        method: "tools/call",
+        params: { name: "calculate_global_tax_and_vat", arguments: { jurisdiction: "US", profit: "150000" } },
+      })
+    );
+    expect(us.jurisdiction).toBe("US");
+    expect(us.drift).toBe("0n");
+
+    const uk = parseToolText(
+      handleMcpMessage({
+        jsonrpc: "2.0",
+        id: 32,
+        method: "tools/call",
+        params: { name: "calculate_global_tax_and_vat", arguments: { jurisdiction: "UK", profit: "120000" } },
+      })
+    );
+    expect(uk.jurisdiction).toBe("UK");
+    expect(uk.vatRegistrationRequired).toBe(true);
+
+    const vat = parseToolText(
+      handleMcpMessage({
+        jsonrpc: "2.0",
+        id: 33,
+        method: "tools/call",
+        params: {
+          name: "calculate_global_tax_and_vat",
+          arguments: { jurisdiction: "EU_GLOBAL", gross: "99.99", currency: "EUR", vatBps: 2000, vatMode: "INCLUSIVE" },
+        },
+      })
+    );
+    expect(vat.conservationBalanced).toBe(true);
+    expect(vat.drift).toBe("0n");
+
+    const ind = parseToolText(
+      handleMcpMessage({
+        jsonrpc: "2.0",
+        id: 34,
+        method: "tools/call",
+        params: { name: "calculate_global_tax_and_vat", arguments: { jurisdiction: "IN", revenue: "4500000", expenses: "800000" } },
+      })
+    );
+    expect(ind.jurisdiction).toBe("IN");
+    expect(ind.drift).toBe("0n");
+  });
+
+  it("calculate_global_tax_and_vat returns isError on invalid jurisdiction", () => {
+    const res = handleMcpMessage({
+      jsonrpc: "2.0",
+      id: 35,
+      method: "tools/call",
+      params: { name: "calculate_global_tax_and_vat", arguments: { jurisdiction: "MARS" } },
+    });
+    expect((res?.result as { isError?: boolean }).isError).toBe(true);
+  });
+
+  it("parse_money_exact handles S$ multi-char Singapore prefix cleanly", () => {
+    const sgd = parseToolText(
+      handleMcpMessage({
+        jsonrpc: "2.0",
+        id: 36,
+        method: "tools/call",
+        params: { name: "parse_money_exact", arguments: { value: "S$499.99", currency: "SGD" } },
+      })
+    );
+    expect(sgd.amountMinor).toBe("49999");
+    expect(sgd.currency).toBe("SGD");
   });
 
   it("verify_double_entry_journal accepts balanced entries and reports exact drift on imbalance", () => {
@@ -436,6 +509,15 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
         method: "tools/call",
         params: { name: "parse_money_exact", arguments: { value: "€1,025.50" } },
       }),
+      JSON.stringify({
+        jsonrpc: "2.0",
+        id: 4,
+        method: "tools/call",
+        params: {
+          name: "calculate_global_tax_and_vat",
+          arguments: { jurisdiction: "EU_GLOBAL", gross: "99.99", currency: "EUR", vatBps: 2000 },
+        },
+      }),
     ].join("\n") + "\n";
 
     const stdout = execFileSync(process.execPath, [CLI_PATH, "mcp"], {
@@ -444,17 +526,24 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
       timeout: 10_000,
     });
     const lines = stdout.trim().split(/\r?\n/);
-    // Notification produced zero output -> strictly 3 valid JSON-RPC lines
-    expect(lines.length).toBe(3);
+    // Notification produced zero output -> strictly 4 valid JSON-RPC lines
+    expect(lines.length).toBe(4);
     const parsed = lines.map((line) => JSON.parse(line) as { jsonrpc: string; id: number; result: Record<string, unknown> });
     expect(parsed.every((m) => m.jsonrpc === "2.0")).toBe(true);
     expect(parsed[0]?.id).toBe(1);
     expect(parsed[1]?.id).toBe(2);
+    expect((parsed[1]?.result.tools as unknown[]).length).toBe(7);
     expect(parsed[2]?.id).toBe(3);
+    expect(parsed[3]?.id).toBe(4);
     const moneyText = JSON.parse(
       ((parsed[2]?.result.content as Array<{ text: string }>)[0]!).text
     ) as Record<string, unknown>;
     expect(moneyText.amountMinor).toBe("102550");
     expect(moneyText.currency).toBe("EUR");
+    const globalText = JSON.parse(
+      ((parsed[3]?.result.content as Array<{ text: string }>)[0]!).text
+    ) as Record<string, unknown>;
+    expect(globalText.drift).toBe("0n");
+    expect(globalText.conservationBalanced).toBe(true);
   });
 });

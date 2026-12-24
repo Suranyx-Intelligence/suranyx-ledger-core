@@ -79,10 +79,11 @@ for (const abs of files) {
       errors.push(`STALE_BETA_COPY match in ${rel}`);
     }
   }
-  if (rel.startsWith("src/tax/") || rel.startsWith("src/ledger/")) {
+  if (rel.startsWith("src/tax/") || rel.startsWith("src/ledger/") || rel.startsWith("src/global/")) {
     const stripped = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
     if (/node:/i.test(stripped)) errors.push(`node:* import inside browser-safe ${rel}`);
     if (/\bMath\./.test(stripped)) errors.push(`Math.* call inside pure-BigInt ${rel}`);
+    if (/\bDate\.now\b|\bnew Date\b/.test(stripped)) errors.push(`wall-clock read inside deterministic ${rel}`);
   }
 }
 
@@ -175,5 +176,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `ALL_LEAK_CHECKS_PASS (scanned ${files.length} files, dependencies={}, src/tax + src/ledger browser-safe=true, BETA_COPY_HITS=${betaCopyHits}, CLI_SHEBANG_LF_OK=${cliShebangLfOk}, REPO_REMOTE_OK=${repoRemoteOk})`
+  `ALL_LEAK_CHECKS_PASS (scanned ${files.length} files, dependencies={}, src/tax + src/ledger + src/global browser-safe=true, BETA_COPY_HITS=${betaCopyHits}, CLI_SHEBANG_LF_OK=${cliShebangLfOk}, REPO_REMOTE_OK=${repoRemoteOk})`
 );

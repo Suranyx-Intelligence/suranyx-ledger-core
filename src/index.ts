@@ -54,6 +54,25 @@ export * from "./reconciliation/threeWayReconciler.js";
 // Browser-Safe Pure-BigInt Double-Entry Ledger Kernel
 export * from "./ledger/index.js";
 
+// Browser-Safe Pure-BigInt Global 7-Currency & 4-Jurisdiction Tax Engine
+// (CurrencyMismatchError already re-exported from ./cfir/moneyMinor.js — avoids TS2308)
+export {
+  GLOBAL_CURRENCY_REGISTRY,
+  SUPPORTED_GLOBAL_CURRENCIES,
+  formatMoneyMinorExact,
+  addSameCurrencyMinor,
+  convertCurrencyMinorScaled1e6,
+  sumLedgerByCurrency,
+  type GlobalCurrencyCode,
+  type GlobalCurrencyExponent,
+  type GlobalCurrencySpec,
+  type GlobalMoneyAmount,
+  type FormatMoneyExactOptions,
+  type LedgerCurrencyEntry,
+  type LedgerByCurrencySummary,
+} from "./global/currencyRegistry.js";
+export * from "./global/globalTaxEngine.js";
+
 // Pure-BigInt Tax Year 2026–27 Engine (explicit non-overlapping re-exports to prevent TS2308 on mulPercentHalfUp)
 export * from "./tax/taxCalculatorEngine.js";
 export {

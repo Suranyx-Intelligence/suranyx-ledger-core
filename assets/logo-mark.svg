@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Suranyx Ledger Core mark">
+  <rect width="64" height="64" rx="14" fill="#0B0E14"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="12.5" fill="none" stroke="#1E1E1C" stroke-width="1.5"/>
+  <!-- Balanced geometric double-entry rails (Debits == Credits) -->
+  <rect x="14" y="18" width="22" height="7" rx="2" fill="#F8FAFC"/>
+  <rect x="28" y="39" width="22" height="7" rx="2" fill="#F8FAFC"/>
+  <rect x="14" y="29" width="36" height="6" rx="2" fill="#D8CBB3"/>
+  <!-- Exact zero-drift conservation node -->
+  <circle cx="48" cy="21.5" r="3.5" fill="#22C55E"/>
+  <circle cx="16" cy="42.5" r="3.5" fill="#D8CBB3"/>
+</svg>

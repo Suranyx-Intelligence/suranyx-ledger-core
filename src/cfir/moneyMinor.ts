@@ -61,6 +61,9 @@ export function normalizeCurrencyCode(code?: string | null): string {
   }
   if (cleaned === "₹" || cleaned === "RS" || cleaned === "RS.") return "INR";
   if (cleaned === "$" || cleaned === "US$") return "USD";
+  if (cleaned === "S$" || cleaned === "SG$") return "SGD";
+  if (cleaned === "A$" || cleaned === "AU$") return "AUD";
+  if (cleaned === "C$" || cleaned === "CA$") return "CAD";
   if (cleaned === "€") return "EUR";
   if (cleaned === "£") return "GBP";
   if (cleaned === "¥") return "JPY";
@@ -193,9 +196,9 @@ export function parseDecimalToMinorUnits(
   let negativeCount = 0;
   let positiveCount = 0;
 
-  // Strip leading currency symbol/ISO token if placed outside accounting parens (e.g. "₹(45,000.00)")
+  // Strip leading currency symbol/ISO token if placed outside accounting parens (e.g. "₹(45,000.00)", "S$(120.00)")
   working = working
-    .replace(/^(?:INR|USD|EUR|GBP|JPY|AED|SGD|AUD|CAD|CHF|KWD|BHD|OMR|RS\.?|₹|\$|€|£|¥)\s*/i, "")
+    .replace(/^(?:INR|USD|EUR|GBP|JPY|AED|SGD|AUD|CAD|CHF|KWD|BHD|OMR|RS\.?|SG\$|AU\$|CA\$|HK\$|NZ\$|US\$|S\$|A\$|C\$|₹|\$|€|£|¥)\s*/i, "")
     .trim();
 
   // Accounting parens: (1,250.00) -> negative
@@ -223,10 +226,10 @@ export function parseDecimalToMinorUnits(
     working = working.slice(0, -1).trim();
   }
 
-  // Strip currency glyphs & leading/trailing ISO tokens
+  // Strip currency glyphs & leading/trailing ISO tokens (longest multi-char prefixes first)
   working = working
-    .replace(/^(?:INR|USD|EUR|GBP|JPY|AED|SGD|AUD|CAD|CHF|KWD|BHD|OMR|RS\.?|₹|\$|€|£|¥)\s*/i, "")
-    .replace(/\s*(?:INR|USD|EUR|GBP|JPY|AED|SGD|AUD|CAD|CHF|KWD|BHD|OMR|RS\.?|₹|\$|€|£|¥)$/i, "")
+    .replace(/^(?:INR|USD|EUR|GBP|JPY|AED|SGD|AUD|CAD|CHF|KWD|BHD|OMR|RS\.?|SG\$|AU\$|CA\$|HK\$|NZ\$|US\$|S\$|A\$|C\$|₹|\$|€|£|¥)\s*/i, "")
+    .replace(/\s*(?:INR|USD|EUR|GBP|JPY|AED|SGD|AUD|CAD|CHF|KWD|BHD|OMR|RS\.?|SG\$|AU\$|CA\$|HK\$|NZ\$|US\$|S\$|A\$|C\$|₹|\$|€|£|¥)$/i, "")
     .trim();
 
   // Handle second leading minus after symbol strip (e.g., "$-125.00" or "₹ -500.00")

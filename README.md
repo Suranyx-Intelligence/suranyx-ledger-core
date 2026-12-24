@@ -10,6 +10,7 @@
   <img src="https://img.shields.io/badge/math-pure%20BigInt-0F172A?style=flat-square" alt="Pure BigInt" />
   <img src="https://img.shields.io/badge/tests-256%20passed-16A34A?style=flat-square" alt="256 Tests Passed" />
   <a href="https://codespaces.new/Suranyx-Intelligence/suranyx-ledger-core"><img src="https://img.shields.io/badge/Open%20in-Codespaces-1F2937?style=flat-square" alt="Open in GitHub Codespaces" /></a>
+  <a href="https://suranyx-intelligence.github.io/suranyx-ledger-core/"><img src="https://img.shields.io/badge/Live-Playground-0B0E14?style=flat-square" alt="Live Browser Playground" /></a>
 </p>
 
 <p align="center">
@@ -130,12 +131,28 @@ npm run new:adapter revolut-business -- --out src/adapters/bank
 ## Measured Benchmark (`node dist/cli.js bench`)
 
 - **Rows processed:** `10,000` (**`5,000` bank + `4,500` books + `500` GST**)
-- **Elapsed time:** **`251.69 ms`** (**`39,731 rows/sec`**) | **Matched:** `4,500` | **Findings:** `5,025`
+- **Elapsed time:** **`251.69 ms`** (**`39,731 rows/sec`**; elapsed ms varies by host CPU) | **Matched:** `4,500` | **Findings:** `5,025`
 - **Conservation drift:** **`0n`** (`EXACT ZERO DRIFT`)
 - **Float vs. `BigInt` (`3,000` fractional rows + `18%` GST):**
   - JS `Number` float: `38012.5199999998` (`abs drift = 3.4800000002` vs. statutory line-item half-up rounding)
   - Pure `BigInt`: **`38016.00`** (`drift = 0n`)
 - **Test suite:** **`256 passed / 0 failed / 0 skipped`** (`7` files: golden, global banks, tax, reconciler, double-entry ledger, MCP stdio, CLI)
+
+---
+
+## Open-Core Ecosystem
+
+`@suranyx/ledger-core` is **MIT-licensed and free forever** with zero runtime dependencies. For teams that want a hosted, read-only workspace on top of the exact same pure-`BigInt` kernel:
+
+| Edition | Pricing | Document Quota | Included Capabilities |
+|---|---|---|---|
+| **MIT Core** (`@suranyx/ledger-core`) | `₹0` / Free Forever (MIT) | Unlimited local | Double-entry `./ledger`, global & India parsers, `O(N)` reconciler, DDE CI gate, `./tax` engine, 6-tool `./mcp` stdio server |
+| **Hosted Starter** (`app.suranyx.com`) | `₹0` / Free Forever | `5 docs/day` (`40/mo` fair-use) | Hosted read-only Ledger Core, cash balance walk, basic 3-way match, standalone tax calculator, 1-click delete |
+| **Growth** *(7-day no-card free trial)* | `₹499/mo` or `₹4,999/yr` | `20 docs/day` (`300/mo`) | 13-week cash runway stress simulator, Decision Intelligence (AR, TDS, FX, hiring), SURA multilingual copilot, DDE-safe exports |
+| **Pro / Scale** | `₹1,499/mo` | `50 docs/day` (`1,000/mo`) | CA Audit View, canonical SHA-256 working papers, multi-entity workspaces |
+| **CA Practice** | `₹2,999/mo` | `100 docs/day` (`2,500/mo`) | `15` isolated client vaults and firm-branded audit packs |
+
+Try without signup: [Interactive Demo](https://app.suranyx.com/demo) · [Tax Year 2026–27 Calculator](https://app.suranyx.com/tax-calculator) · [Plans & Specs](https://app.suranyx.com/pricing)
 
 ## Disclaimer & License
 

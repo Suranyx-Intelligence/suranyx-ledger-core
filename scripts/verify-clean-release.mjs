@@ -42,6 +42,9 @@ const SECRET_RE = /(?:re_[A-Za-z0-9]{20,}|sk_live_|ghp_[A-Za-z0-9]{20,}|github_p
 const MACHINE_PATH_RE = /(?:C:\\\\?Users\\\\?|C:\/Users\/|\/Users\/|C:\\\\?dev\\\\?|C:\/dev\/|\bcashflow\b)/i;
 const PERSONAL_ID_RE = /(?:\bshubham\b|\bpawar\b|\bkeshao\b|@gmail\.com|\bdiksha\b|\bchaitanya\b)/i;
 const PRIVATE_INTERNAL_RE = /(?:\bkaveri\b|@suranyx\/shared-database|@suranyx\/shared-auth|\bdrizzle-orm\b|\bbetter-auth\b|\bsuraMissionPlaybooks\b|\bdecisionIntelligence\b|\barAgingEngine\b|\bVAULT_MASTER_KEY\b|\bFORCE ROW LEVEL SECURITY\b)/i;
+const STALE_BETA_RE = /\b(?:private\s+beta|early\s+beta|invite[- ]only\s+beta|free\s+beta|beta\s+access|beta\s+plan|beta\s+cohort|in\s+beta|early\s+access\s+beta)\b/i;
+
+let betaCopyHits = 0;
 
 for (const abs of files) {
   const rel = path.relative(ROOT, abs).replace(/\\/g, "/");
@@ -60,6 +63,22 @@ for (const abs of files) {
   if (MACHINE_PATH_RE.test(text)) errors.push(`MACHINE_PATH match in ${rel}`);
   if (PERSONAL_ID_RE.test(text)) errors.push(`PERSONAL_ID match in ${rel}`);
   if (PRIVATE_INTERNAL_RE.test(text)) errors.push(`PRIVATE_INTERNAL match in ${rel}`);
+  if (
+    rel === "README.md" ||
+    rel === "ARCHITECTURE.md" ||
+    rel === "CONTRIBUTING.md" ||
+    rel === "CHANGELOG.md" ||
+    rel === "src/cli.ts" ||
+    rel === "src/mcp/server.ts" ||
+    rel === "docs/playground/index.html" ||
+    rel.startsWith("assets/") ||
+    rel.startsWith("examples/")
+  ) {
+    if (STALE_BETA_RE.test(text)) {
+      betaCopyHits += 1;
+      errors.push(`STALE_BETA_COPY match in ${rel}`);
+    }
+  }
   if (rel.startsWith("src/tax/") || rel.startsWith("src/ledger/")) {
     const stripped = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
     if (/node:/i.test(stripped)) errors.push(`node:* import inside browser-safe ${rel}`);
@@ -75,9 +94,47 @@ if (fs.existsSync(launchKitPath)) {
   if (MACHINE_PATH_RE.test(lk)) errors.push("MACHINE_PATH match in ../LAUNCH_KIT.md");
   if (PERSONAL_ID_RE.test(lk)) errors.push("PERSONAL_ID match in ../LAUNCH_KIT.md");
   if (PRIVATE_INTERNAL_RE.test(lk)) errors.push("PRIVATE_INTERNAL match in ../LAUNCH_KIT.md");
+  if (STALE_BETA_RE.test(lk)) {
+    betaCopyHits += 1;
+    errors.push("STALE_BETA_COPY match in ../LAUNCH_KIT.md");
+  }
 }
 
-// 3. If initialized as a git repo, enforce non-personal repo-local author/email (skip presence check on CI runners)
+// 3. Cross-platform Unix LF shebang guard on dist/cli.js
+let cliShebangLfOk = false;
+const distCliPath = path.join(ROOT, "dist", "cli.js");
+if (!fs.existsSync(distCliPath)) {
+  errors.push("dist/cli.js missing — run npm run build before verifying release.");
+} else {
+  const cliBuf = fs.readFileSync(distCliPath);
+  const cliText = cliBuf.toString("utf8");
+  const hasShebangLf = cliText.startsWith("#!/usr/bin/env node\n");
+  const hasCr = cliBuf.includes(0x0d);
+  cliShebangLfOk = hasShebangLf && !hasCr;
+  if (!hasShebangLf) errors.push("dist/cli.js does not start with exact '#!/usr/bin/env node\\n'.");
+  if (hasCr) errors.push("dist/cli.js contains CR (\\r) bytes — breaks Linux/macOS npx execution.");
+}
+
+// 4. Repository metadata & remote origin lock (must NEVER point to private Suranyx/suranyx-ledger-core)
+const EXPECTED_REPO_SLUG = "Suranyx-Intelligence/suranyx-ledger-core";
+let repoRemoteOk = true;
+const pkgRepoUrl = String(pkg.repository?.url || "");
+const pkgHomepage = String(pkg.homepage || "");
+const pkgBugsUrl = String(pkg.bugs?.url || "");
+if (!pkgRepoUrl.includes(EXPECTED_REPO_SLUG)) {
+  repoRemoteOk = false;
+  errors.push(`package.json repository.url does not match ${EXPECTED_REPO_SLUG}: ${pkgRepoUrl}`);
+}
+if (!pkgHomepage.includes(EXPECTED_REPO_SLUG)) {
+  repoRemoteOk = false;
+  errors.push(`package.json homepage does not match ${EXPECTED_REPO_SLUG}: ${pkgHomepage}`);
+}
+if (!pkgBugsUrl.includes(EXPECTED_REPO_SLUG)) {
+  repoRemoteOk = false;
+  errors.push(`package.json bugs.url does not match ${EXPECTED_REPO_SLUG}: ${pkgBugsUrl}`);
+}
+
+// 5. If initialized as a git repo, enforce non-personal repo-local author/email & safe origin remote
 if (fs.existsSync(path.join(ROOT, ".git"))) {
   const isCi = process.env.CI === "true" || process.env.GITHUB_ACTIONS === "true";
   let localName = "";
@@ -93,6 +150,22 @@ if (fs.existsSync(path.join(ROOT, ".git"))) {
   } else if ((localName || localEmail) && PERSONAL_ID_RE.test(`${localName} ${localEmail}`)) {
     errors.push("Repo-local git identity contains personal name or personal email domain.");
   }
+  try {
+    const originUrl = execFileSync("git", ["remote", "get-url", "origin"], { cwd: ROOT, encoding: "utf8" }).trim();
+    if (originUrl) {
+      const normalized = originUrl.replace(/\.git$/i, "");
+      if (!normalized.toLowerCase().endsWith(EXPECTED_REPO_SLUG.toLowerCase())) {
+        repoRemoteOk = false;
+        errors.push(`git remote origin points to unexpected repository: ${originUrl}`);
+      }
+      if (/github\.com[:/]Suranyx\/suranyx-ledger-core/i.test(originUrl)) {
+        repoRemoteOk = false;
+        errors.push("git remote origin points to PRIVATE Suranyx/suranyx-ledger-core — ABORT!");
+      }
+    }
+  } catch {
+    // No remote configured yet
+  }
 }
 
 if (errors.length > 0) {
@@ -101,4 +174,6 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`ALL_LEAK_CHECKS_PASS (scanned ${files.length} files, dependencies={}, src/tax + src/ledger browser-safe=true)`);
+console.log(
+  `ALL_LEAK_CHECKS_PASS (scanned ${files.length} files, dependencies={}, src/tax + src/ledger browser-safe=true, BETA_COPY_HITS=${betaCopyHits}, CLI_SHEBANG_LF_OK=${cliShebangLfOk}, REPO_REMOTE_OK=${repoRemoteOk})`
+);

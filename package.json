@@ -77,7 +77,7 @@
     "url": "https://github.com/Suranyx-Intelligence/suranyx-ledger-core/issues"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node scripts/normalize-cli-lf.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run --maxWorkers=2",
     "verify:release": "node scripts/verify-clean-release.mjs",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.suranyx-intelligence/suranyx-ledger-core",
+  "name": "io.github.Suranyx-Intelligence/suranyx-ledger-core",
   "title": "Suranyx Ledger Core",
   "description": "Zero-dep BigInt ledger, AI guardrail, file auditor, tax & DDE MCP server (9 tools).",
   "version": "0.2.0",

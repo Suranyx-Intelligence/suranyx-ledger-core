@@ -1,6 +1,6 @@
 {
   "name": "@suranyx/ledger-core",
-  "mcpName": "io.github.suranyx-intelligence/suranyx-ledger-core",
+  "mcpName": "io.github.Suranyx-Intelligence/suranyx-ledger-core",
   "version": "0.2.0",
   "description": "Zero-dependency pure-BigInt financial file auditor CLI (Stripe, PayPal, Wise, Revolut, OFX/QFX), fluent money API, AI agent financial guardrail SDK, SHA-256 hash-chained double-entry ledger, 7-currency & 4-jurisdiction global tax engine, O(N) 3-way reconciler, Excel DDE shield, and 9-tool stdio MCP server.",
   "author": "Suranyx Engineering <engineering@suranyx.com>",

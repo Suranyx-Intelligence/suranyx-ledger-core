@@ -62,7 +62,7 @@ describe("Multi-registry distribution metadata & maintainer standards", () => {
   };
 
   it("aligns package.json mcpName and version strictly with server.json", () => {
-    expect(pkg.mcpName).toBe("io.github.suranyx-intelligence/suranyx-ledger-core");
+    expect(pkg.mcpName).toBe("io.github.Suranyx-Intelligence/suranyx-ledger-core");
     expect(serverJson.name).toBe(pkg.mcpName);
     expect(serverJson.version).toBe(pkg.version);
     expect(serverJson.packages[0]?.version).toBe(pkg.version);

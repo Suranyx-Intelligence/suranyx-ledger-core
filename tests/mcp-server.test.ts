@@ -35,7 +35,7 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
       result: {
         protocolVersion: MCP_PROTOCOL_VERSION,
         capabilities: { tools: {} },
-        serverInfo: { name: MCP_SERVER_NAME, version: "0.1.0" },
+        serverInfo: { name: MCP_SERVER_NAME, version: "0.2.0" },
       },
     });
   });

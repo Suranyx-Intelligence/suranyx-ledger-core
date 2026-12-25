@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="./.github/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-Node%2020%20%7C%2022-0B0E14?style=flat-square" alt="CI Node 20 and 22" /></a>
-  <a href="https://www.npmjs.com/package/@suranyx/ledger-core"><img src="https://img.shields.io/badge/npm-v0.1.0-D8CBB3?style=flat-square&labelColor=0B0E14" alt="npm v0.1.0" /></a>
+  <a href="https://www.npmjs.com/package/@suranyx/ledger-core"><img src="https://img.shields.io/badge/npm-v0.2.0-D8CBB3?style=flat-square&labelColor=0B0E14" alt="npm v0.2.0" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-22C55E?style=flat-square&labelColor=0B0E14" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/dependencies-0-22C55E?style=flat-square&labelColor=0B0E14" alt="0 Runtime Dependencies" />
   <img src="https://img.shields.io/badge/MCP-9%20Tools-D8CBB3?style=flat-square&labelColor=0B0E14" alt="9-Tool MCP Server" />

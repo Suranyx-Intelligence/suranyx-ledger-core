@@ -3,7 +3,7 @@
   "name": "io.github.suranyx-intelligence/suranyx-ledger-core",
   "title": "Suranyx Ledger Core",
   "description": "Zero-dep BigInt ledger, AI guardrail, file auditor, tax & DDE MCP server (9 tools).",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "websiteUrl": "https://suranyx-intelligence.github.io/suranyx-ledger-core/",
   "repository": {
     "url": "https://github.com/Suranyx-Intelligence/suranyx-ledger-core",
@@ -14,7 +14,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@suranyx/ledger-core",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"

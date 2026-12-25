@@ -2,7 +2,17 @@
 
 All notable changes to `@suranyx/ledger-core` are documented in this file.
 
-## [0.1.0] — 2026-12-25
+## [0.2.0] — 2026-12-25
+
+### Added
+- **Fluent `./money` Value Object** (`src/money/`): immutable `money("$10.00").allocate([1, 1, 1])` -> `["$3.34", "$3.33", "$3.33"]`, symmetric negative conservation, `.split()`, `.multiplyBps()`, `.percentage()`, `.convert()`, `Money.sum/min/max`, `CurrencyMismatchError` (`0` `node:*`, `0` `Math.*`).
+- **Zero-Dep `./ai` Financial Guardrail SDK** (`src/ai/`): `verifyAgentFinancialOutput()` catching 1-cent LLM hallucinations (`DRIFT_DETECTED`), currency mismatches (`CURRENCY_MISMATCH`), and missing ground truth (`REFUSE_TO_GUESS`) plus drop-in 9-tool compilers for OpenAI, Anthropic, Gemini, and Vercel AI SDK.
+- **Pure-TS FIPS 180-4 SHA-256 `HashChainedLedger` & Live Statements** (`src/ledger/`): synchronous `pureSha256Hex`, deep-frozen append-only ledger with idempotency conflict checks & contra reversals, plus `generateTrialBalance()`, `generateIncomeStatement()`, and `generateBalanceSheet()` (`Assets === Liabilities + Equity`, `0n` drift).
+- **Universal `./check` Auditor & `check <file>` CLI** (`src/check/`): zero-config Stripe Balance/Payouts, PayPal Activity, Wise Business, Revolut Business, OFX/QFX 1.x SGML & 2.x XML (hard XXE block), Mercury, Chase, HDFC, and `camt.053` checks with `--format text|json|markdown --strict`.
+- **9-Tool Stdio MCP Server & Multi-Registry Distribution**: added `verify_agent_financial_output` and `audit_financial_file`, Official MCP Registry `server.json` (`0.2.0` parity), `glama.json` (`["Suranyx"]`), and 4 bundled LF-only MIT Agent Skills (`npx skills add` / `npx skills sync`).
+- **444/444 Offline Tests** across `12` suites (incl. real fixes for signed negative Stripe refunds/payouts, OFX SGML XXE blocking, and PayPal running-balance net conservation).
+
+## [0.1.0] — 2026-12-24
 
 ### Added
 - **8 Clean ESM Subpaths (`"dependencies": {}`, `6` strictly browser-safe):**

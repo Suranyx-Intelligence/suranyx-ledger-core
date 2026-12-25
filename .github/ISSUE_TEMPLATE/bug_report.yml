@@ -23,6 +23,6 @@ body:
     id: environment
     attributes:
       label: Runtime Environment
-      placeholder: Node 22.x / OS / @suranyx/ledger-core@0.1.0
+      placeholder: Node 22.x / OS / @suranyx/ledger-core@0.2.0
     validations:
       required: true

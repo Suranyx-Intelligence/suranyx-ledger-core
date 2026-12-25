@@ -278,7 +278,7 @@ function makeSyntheticBenchmarkBundle(rowCount: number): CanonicalIngestionBundl
 
 function runDemo(): void {
   console.log("====================================================================");
-  console.log("@suranyx/ledger-core v0.1.0 — Zero-Dependency Pure-BigInt Demo");
+  console.log("@suranyx/ledger-core v0.2.0 — Zero-Dependency Pure-BigInt Demo");
   console.log("====================================================================");
 
   // 1. Multi-currency isolation (USD + INR never summed together)
@@ -1010,7 +1010,7 @@ switch (command) {
   default:
     console.log(
       [
-        "@suranyx/ledger-core v0.1.0 — Zero-Dependency Pure-BigInt Financial Engine & MCP Server",
+        "@suranyx/ledger-core v0.2.0 — Zero-Dependency Pure-BigInt Financial Engine & MCP Server",
         "",
         "Commands:",
         "  suranyx-ledger check <file> [--format text|json|markdown] [--strict]",

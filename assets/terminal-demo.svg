@@ -6,7 +6,7 @@
   <circle cx="28" cy="22" r="6" fill="#EF4444" opacity="0.85"/>
   <circle cx="50" cy="22" r="6" fill="#D8CBB3" opacity="0.8"/>
   <circle cx="72" cy="22" r="6" fill="#22C55E" opacity="0.85"/>
-  <text x="640" y="27" text-anchor="middle" fill="#D8CBB3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600">suranyx-ledger v0.1.0 — check --strict · bench · 9-Tool MCP</text>
+  <text x="640" y="27" text-anchor="middle" fill="#D8CBB3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600">suranyx-ledger v0.2.0 — check --strict · bench · 9-Tool MCP</text>
 
   <!-- Terminal text (exact freshly measured output) -->
   <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">

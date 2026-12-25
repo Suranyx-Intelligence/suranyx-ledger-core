@@ -140,7 +140,7 @@ describe("Multi-registry distribution metadata & maintainer standards", () => {
     const sec = readText("SECURITY.md");
     expect(sec).toContain("security@suranyx.com");
     expect(sec).toContain("48 hours");
-    expect(sec).toContain("0.1.x");
+    expect(sec).toContain("0.2.x");
     const coc = readText("CODE_OF_CONDUCT.md");
     expect(coc).toContain("Contributor Covenant v2.1");
     expect(coc).toContain("engineering@suranyx.com");

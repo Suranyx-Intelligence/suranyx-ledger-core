@@ -8,7 +8,7 @@
  * For browser/edge apps wanting zero `node:*` imports, import `@suranyx/ledger-core/tax`.
  */
 
-export const LEDGER_CORE_VERSION = "0.1.0";
+export const LEDGER_CORE_VERSION = "0.2.0";
 
 export * from "./cfir/moneyMinor.js";
 export * from "./cfir/types.js";

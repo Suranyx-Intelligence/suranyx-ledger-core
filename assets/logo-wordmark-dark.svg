@@ -6,5 +6,5 @@
   <circle cx="52" cy="25.5" r="3.5" fill="#22C55E"/>
   <circle cx="20" cy="46.5" r="3.5" fill="#D8CBB3"/>
   <text x="86" y="37" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="28" font-weight="700" letter-spacing="-0.6">@suranyx/ledger-core</text>
-  <text x="86" y="57" fill="#D8CBB3" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="500" letter-spacing="0.4">PURE-BIGINT LEDGER · 7-TOOL MCP · 0 RUNTIME DEPS · MIT</text>
+  <text x="86" y="57" fill="#D8CBB3" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="500" letter-spacing="0.4">PURE-BIGINT LEDGER · 10-TOOL MCP · 0 RUNTIME DEPS · MIT</text>
 </svg>

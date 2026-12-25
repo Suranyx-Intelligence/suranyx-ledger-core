@@ -242,4 +242,26 @@ describe("README.md & synced brand SVGs (assets/)", () => {
     expect(rm).toContain("7-Day No-Card Trial");
     expect(rm).not.toMatch(/\bprivate\s+beta\b|\bearly\s+beta\b|\bfree\s+beta\b/i);
   });
+
+  it("keeps README scan snippet, wordmark SVGs, and Playground a11y landmarks aligned with v0.3.0", () => {
+    const rm = readText("README.md");
+    expect(rm).toContain("scanFinancialFiles([{ filePath: \"billing.ts\"");
+    expect(rm).not.toContain('scanFinancialSource("billing.ts"');
+
+    for (const rel of ["assets/logo-wordmark-dark.svg", "assets/logo-wordmark-light.svg"]) {
+      const svg = readText(rel);
+      expect(svg).toContain("10-TOOL MCP");
+      expect(svg).not.toContain("7-TOOL MCP");
+    }
+
+    const html = readText("docs/playground/index.html");
+    expect(html).toContain("<main>");
+    expect(html).toContain("</main>");
+    for (const tab of ["float", "scanner", "guardrail", "dde", "tax"]) {
+      expect(html).toContain(`aria-controls="panel-${tab}"`);
+      expect(html).toContain(`aria-labelledby="tab-${tab}"`);
+    }
+    expect(html).toContain('<label for="tax-pct"');
+    expect(html).toContain('aria-label="Tax percent"');
+  });
 });

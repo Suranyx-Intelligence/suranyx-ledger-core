@@ -1227,10 +1227,18 @@ switch (command) {
   case "reconcile":
     runReconcile(flags);
     break;
-  default:
+  case "--version":
+  case "-v":
+    console.log(LEDGER_CORE_VERSION);
+    break;
+  case undefined:
+  case "":
+  case "--help":
+  case "-h":
+  case "help":
     console.log(
       [
-        "@suranyx/ledger-core v0.3.0 — Zero-Dependency Pure-BigInt Financial Engine & MCP Server",
+        `@suranyx/ledger-core v${LEDGER_CORE_VERSION} — Zero-Dependency Pure-BigInt Financial Engine & MCP Server`,
         "",
         "Commands:",
         "  suranyx-ledger init-agent [dir] [--agents all|claude,cursor,windsurf,codex,antigravity] [--dry-run] [--force] [--json]",
@@ -1253,5 +1261,9 @@ switch (command) {
         "  suranyx-ledger reconcile --bank bank.csv [--books tally.xml] [--gst gstr2b.json] [--out audit.csv]",
       ].join("\n")
     );
+    break;
+  default:
+    console.error(`Unknown command: ${command}. Run "suranyx-ledger --help" for usage.`);
+    process.exitCode = 1;
     break;
 }

@@ -455,4 +455,11 @@ describe("Global fintech & OFX/QFX browser-safe auditor (@suranyx/ledger-core/ch
     const huge = "OFXHEADER:100\n<OFX>" + "A".repeat(10 * 1024 * 1024 + 10) + "</OFX>";
     expect(() => parseOfxBrowserSafe(huge)).toThrow(OfxSecurityError);
   });
+
+  it("catches CSV column-limit bomb and returns structured failure without throwing", () => {
+    const bombCsv = "a,".repeat(12_000) + "end\n" + "1,".repeat(12_000) + "2\n";
+    const report = auditFinancialFileContent(bombCsv, "column-bomb.csv");
+    expect(report.passedStrict).toBe(false);
+    expect(report.securityScan.securityErrors.some((e) => e.includes("UPLOAD_COLUMN_LIMIT_EXCEEDED"))).toBe(true);
+  });
 });

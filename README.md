@@ -127,9 +127,9 @@ console.log(generateBalanceSheet(ledger.getEntries(), "USD").driftMinor); // 0n
 ### Deterministic Financial Code Scanner (`@suranyx/ledger-core/scan`)
 
 ```ts
-import { formatScanReportSarif, scanFinancialSource } from "@suranyx/ledger-core/scan";
+import { formatScanReportSarif, scanFinancialFiles } from "@suranyx/ledger-core/scan";
 
-const report = scanFinancialSource("billing.ts", "const total = price * 1.18;\n");
+const report = scanFinancialFiles([{ filePath: "billing.ts", content: "const total = price * 1.18;\n" }]);
 console.log(report.passedStrict, report.byRule); // false { "FIN-001": 1 }
 const sarifJson = formatScanReportSarif(report); // SARIF 2.1.0 for GitHub Code Scanning
 ```

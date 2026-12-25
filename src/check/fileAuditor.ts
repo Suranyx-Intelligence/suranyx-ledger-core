@@ -20,7 +20,11 @@ import {
   formatMoneyMinorExact,
   type GlobalCurrencyCode,
 } from "../global/currencyRegistry.js";
-import { detectCsvDelimiter, parseCsvRowsLinear } from "../parsers/safeTextParsers.js";
+import {
+  ParserBombError,
+  detectCsvDelimiter,
+  parseCsvRowsLinear,
+} from "../parsers/safeTextParsers.js";
 import {
   OfxSecurityError,
   looksLikeOfxDocument,
@@ -510,8 +514,29 @@ export function auditFinancialFileContent(
   }
 
   // 3. CSV Statements (Stripe, PayPal, Wise, Revolut, Mercury, Chase, HDFC, Generic)
-  const delim = detectCsvDelimiter(cleaned);
-  const grid = parseCsvRowsLinear(cleaned, delim);
+  let grid: string[][];
+  try {
+    const delim = detectCsvDelimiter(cleaned);
+    grid = parseCsvRowsLinear(cleaned, delim);
+  } catch (err) {
+    const msg =
+      err instanceof ParserBombError
+        ? `${err.code}: ${err.message}`
+        : err instanceof Error
+          ? `CSV_PARSE_ERROR: ${err.message}`
+          : "CSV_PARSE_ERROR: Unable to parse CSV payload safely.";
+    return buildFinalReport({
+      fileName,
+      detectedFormat: "generic-csv",
+      rowsScanned: 0,
+      postedRows: [],
+      skippedRowsCount: 0,
+      ddeThreats: [],
+      securityErrors: [msg],
+      conservationChecksRun: 0,
+      conservationViolations: [],
+    });
+  }
   const ddeThreats = scanCsvForDde(grid);
 
   if (grid.length < 2) {

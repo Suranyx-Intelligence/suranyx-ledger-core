@@ -348,25 +348,26 @@
       </div>
     </header>
 
+    <main>
     <div class="tabs" role="tablist" aria-label="Playground labs">
-      <button class="tab active" data-tab="float" type="button" role="tab">1. Float vs BigInt</button>
-      <button class="tab" data-tab="scanner" type="button" role="tab">2. Code Scanner</button>
-      <button class="tab" data-tab="guardrail" type="button" role="tab">3. AI Guardrail</button>
-      <button class="tab" data-tab="dde" type="button" role="tab">4. DDE Neutralizer</button>
-      <button class="tab" data-tab="tax" type="button" role="tab">5. Global Tax &amp; VAT</button>
+      <button id="tab-float" class="tab active" data-tab="float" type="button" role="tab" aria-selected="true" aria-controls="panel-float">1. Float vs BigInt</button>
+      <button id="tab-scanner" class="tab" data-tab="scanner" type="button" role="tab" aria-selected="false" aria-controls="panel-scanner">2. Code Scanner</button>
+      <button id="tab-guardrail" class="tab" data-tab="guardrail" type="button" role="tab" aria-selected="false" aria-controls="panel-guardrail">3. AI Guardrail</button>
+      <button id="tab-dde" class="tab" data-tab="dde" type="button" role="tab" aria-selected="false" aria-controls="panel-dde">4. DDE Neutralizer</button>
+      <button id="tab-tax" class="tab" data-tab="tax" type="button" role="tab" aria-selected="false" aria-controls="panel-tax">5. Global Tax &amp; VAT</button>
     </div>
 
     <!-- TAB 1: Float vs BigInt + money().allocate() -->
-    <section id="panel-float" class="card" role="tabpanel">
+    <section id="panel-float" class="card" role="tabpanel" aria-labelledby="tab-float">
       <label for="float-input">Comma- or newline-separated decimal amounts (plus optional % tax rate):</label>
       <textarea id="float-input">0.10, 0.20, 19.99, 33.33, 0.07</textarea>
       <div class="btn-row">
         <button class="preset" data-preset="classic" type="button">Classic 0.10 + 0.20</button>
         <button class="preset" data-preset="bench" type="button">3,000 Rows + 18% GST</button>
-        <label style="display:inline-flex;align-items:center;gap:6px;margin:0 0 0 auto;">
-          Tax %
-          <input id="tax-pct" type="number" min="0" max="50" value="18" style="width:74px;padding:6px 8px;" />
-        </label>
+        <span style="display:inline-flex;align-items:center;gap:6px;margin:0 0 0 auto;">
+          <label for="tax-pct" style="margin:0;">Tax %</label>
+          <input id="tax-pct" type="number" min="0" max="50" value="18" aria-label="Tax percent" style="width:74px;padding:6px 8px;" />
+        </span>
       </div>
       <div class="grid2">
         <div class="result-box"><strong>JS Number (IEEE-754 Float)</strong><div id="out-float" class="bad"></div></div>
@@ -396,7 +397,7 @@
     </section>
 
     <!-- TAB 2: Code Bug Scanner (FIN-001..FIN-010) -->
-    <section id="panel-scanner" class="card hidden" role="tabpanel">
+    <section id="panel-scanner" class="card hidden" role="tabpanel" aria-labelledby="tab-scanner">
       <label for="scan-input">Paste TypeScript, JavaScript, Python, or SQL source code to detect <code>FIN-001</code>..<code>FIN-010</code> bugs locally:</label>
       <textarea id="scan-input" style="min-height:150px;"></textarea>
       <div class="btn-row">
@@ -409,7 +410,7 @@
     </section>
 
     <!-- TAB 3: AI Agent Financial Guardrail -->
-    <section id="panel-guardrail" class="card hidden" role="tabpanel">
+    <section id="panel-guardrail" class="card hidden" role="tabpanel" aria-labelledby="tab-guardrail">
       <p class="note" style="margin:0 0 12px;">Catches 1-cent LLM arithmetic hallucinations (<code>DRIFT_DETECTED</code>), currency mix-ups (<code>CURRENCY_MISMATCH</code>), and ungrounded claims (<code>REFUSE_TO_GUESS</code>).</p>
       <div class="grid2">
         <div>
@@ -436,7 +437,7 @@
     </section>
 
     <!-- TAB 4: DDE Neutralizer -->
-    <section id="panel-dde" class="card hidden" role="tabpanel">
+    <section id="panel-dde" class="card hidden" role="tabpanel" aria-labelledby="tab-dde">
       <label for="dde-input">Paste untrusted spreadsheet cell text (ASCII, zero-width, full-width Unicode, bidi):</label>
       <textarea id="dde-input">&#x200B;=HYPERLINK("https://evil.example","Click")
 &#xFF1D;CMD|' /C calc'!A0
@@ -447,16 +448,16 @@ Regular Vendor Payment
     </section>
 
     <!-- TAB 5: Global Tax & VAT Lab -->
-    <section id="panel-tax" class="card hidden" role="tabpanel">
+    <section id="panel-tax" class="card hidden" role="tabpanel" aria-labelledby="tab-tax">
       <p class="note" style="margin:0 0 12px;">Indicative estimate — verify with a licensed CPA / CA / tax advisor. All math runs locally in exact integer <code>BigInt</code> minor units.</p>
       <div class="regions" role="tablist" aria-label="Global tax jurisdictions">
-        <button class="region-btn active" data-region="US" type="button" role="tab">US ($)</button>
-        <button class="region-btn" data-region="UK" type="button" role="tab">UK (£)</button>
-        <button class="region-btn" data-region="EU_GLOBAL" type="button" role="tab">EU / Global (€)</button>
-        <button class="region-btn" data-region="IN" type="button" role="tab">India (₹)</button>
+        <button id="region-tab-US" class="region-btn active" data-region="US" type="button" role="tab" aria-selected="true" aria-controls="reg-US">US ($)</button>
+        <button id="region-tab-UK" class="region-btn" data-region="UK" type="button" role="tab" aria-selected="false" aria-controls="reg-UK">UK (£)</button>
+        <button id="region-tab-EU_GLOBAL" class="region-btn" data-region="EU_GLOBAL" type="button" role="tab" aria-selected="false" aria-controls="reg-EU_GLOBAL">EU / Global (€)</button>
+        <button id="region-tab-IN" class="region-btn" data-region="IN" type="button" role="tab" aria-selected="false" aria-controls="reg-IN">India (₹)</button>
       </div>
 
-      <div id="reg-US">
+      <div id="reg-US" role="tabpanel" aria-labelledby="region-tab-US">
         <div class="grid2">
           <div>
             <label for="us-profit">Annual Net Business Profit (USD)</label>
@@ -475,7 +476,7 @@ Regular Vendor Payment
         </div>
       </div>
 
-      <div id="reg-UK" class="hidden">
+      <div id="reg-UK" class="hidden" role="tabpanel" aria-labelledby="region-tab-UK">
         <div class="grid2">
           <div>
             <label for="uk-profit">Annual Net Profit (GBP)</label>
@@ -494,7 +495,7 @@ Regular Vendor Payment
         </div>
       </div>
 
-      <div id="reg-EU_GLOBAL" class="hidden">
+      <div id="reg-EU_GLOBAL" class="hidden" role="tabpanel" aria-labelledby="region-tab-EU_GLOBAL">
         <div class="grid2">
           <div>
             <label for="eu-gross">Invoice Gross Amount (EUR)</label>
@@ -508,7 +509,7 @@ Regular Vendor Payment
         <div class="result-box" id="out-eu-summary" style="margin-top:12px;"></div>
       </div>
 
-      <div id="reg-IN" class="hidden">
+      <div id="reg-IN" class="hidden" role="tabpanel" aria-labelledby="region-tab-IN">
         <div class="grid2">
           <div>
             <label for="tax-rev">Annual Gross Revenue (INR)</label>
@@ -527,6 +528,7 @@ Regular Vendor Payment
         </div>
       </div>
     </section>
+    </main>
 
     <footer>
       Zero network calls. Zero telemetry. Zero cookies. Pure browser <code>BigInt</code>.<br />
@@ -575,8 +577,12 @@ Regular Vendor Payment
     const TAB_KEYS = ['float', 'scanner', 'guardrail', 'dde', 'tax'];
     document.querySelectorAll('.tab').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.tab').forEach((b) => {
+          b.classList.remove('active');
+          b.setAttribute('aria-selected', 'false');
+        });
         btn.classList.add('active');
+        btn.setAttribute('aria-selected', 'true');
         const id = btn.dataset.tab;
         TAB_KEYS.forEach((k) => {
           document.getElementById('panel-' + k).classList.toggle('hidden', k !== id);
@@ -587,8 +593,12 @@ Regular Vendor Payment
     // Global Tax Region Switcher
     document.querySelectorAll('.region-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.region-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.region-btn').forEach((b) => {
+          b.classList.remove('active');
+          b.setAttribute('aria-selected', 'false');
+        });
         btn.classList.add('active');
+        btn.setAttribute('aria-selected', 'true');
         const r = btn.dataset.region;
         ['US', 'UK', 'EU_GLOBAL', 'IN'].forEach((k) => {
           document.getElementById('reg-' + k).classList.toggle('hidden', k !== r);

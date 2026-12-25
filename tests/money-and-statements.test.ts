@@ -163,6 +163,23 @@ describe("Fluent money() value object (@suranyx/ledger-core/money)", () => {
     const split = money("¥100").allocate([1, 1, 1]);
     expect(split.map((p) => p.format())).toEqual(["¥34", "¥33", "¥33"]);
     expect(Money.sum(split).equals(money("¥100"))).toBe(true);
+  });
+
+  it.each(["A$1,234.50", "C$88.10", "AU$50.00", "CA$20.00", "HK$50.00", "NZ$20.00", "-A$10.00", "100.00 AUD"])(
+    "rejects unsupported dollar currency prefix %s instead of misparsing as USD",
+    (raw) => {
+      expect(() => money(raw)).toThrow(/Unsupported currency prefix/);
+    }
+  );
+
+  it("still parses supported US$, $, S$, and SG$ prefixes accurately", () => {
+    expect(money("US$12.34").currency).toBe("USD");
+    expect(money("US$12.34").minor).toBe(1234n);
+    expect(money("$12.34").currency).toBe("USD");
+    expect(money("S$499.99").currency).toBe("SGD");
+    expect(money("S$499.99").minor).toBe(49_999n);
+    expect(money("SG$499.99").currency).toBe("SGD");
+    expect(money("SG$499.99").minor).toBe(49_999n);
     expect(money("¥1,000").percentage(10).format()).toBe("¥100");
   });
 

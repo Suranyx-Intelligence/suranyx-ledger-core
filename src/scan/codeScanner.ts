@@ -54,7 +54,7 @@ const FIN_IDENT_SRC =
 
 const FIN_IDENT_RE = new RegExp(`\\b\\w*${FIN_IDENT_SRC}\\w*\\b`, "i");
 const FIN_FLOAT_MUL_DIV_RE = new RegExp(
-  `(?:\\b\\w*${FIN_IDENT_SRC}\\w*\\s*(?:\\*|/|\\*=|/=)\\s*\\d+\\.\\d+|\\b\\d+\\.\\d+\\s*\\*\\s*\\w*${FIN_IDENT_SRC}\\w*|\\b(?:parseFloat|Number|float)\\s*\\([^\\n)]{0,120}${FIN_IDENT_SRC}[^\\n)]{0,120}\\)\\s*(?:\\*|/)\\s*\\d+\\.\\d+)`,
+  `(?:\\b\\w*${FIN_IDENT_SRC}\\w*\\s*(?:\\*|/|\\*=|/=)\\s*\\d+\\.\\d+|\\b\\d+\\.\\d+\\s*\\*\\s*\\w*${FIN_IDENT_SRC}\\w*|\\b(?:parseFloat|Number|float)\\s*\\([^\\n)]{0,120}${FIN_IDENT_SRC}[^\\n)]{0,120}\\)\\s*(?:\\*|/)\\s*\\d+\\.\\d+|\\b\\w*${FIN_IDENT_SRC}\\w*\\s*(?::\\s*[\\w<>|&\\[\\]]+\\s*)?=\\s*(?:parseFloat|Number|float)\\s*\\([^\\n)]{0,120}\\)\\s*(?:\\*|/)\\s*\\d+\\.\\d+|\\b\\w*${FIN_IDENT_SRC}\\w*\\s*(?::\\s*[\\w<>|&\\[\\]]+\\s*)?=\\s*\\d+\\.\\d+\\s*\\*\\s*(?:parseFloat|Number|float)\\s*\\([^\\n)]{0,120}\\))`,
   "i"
 );
 const FIN_DIV_INT_RE = new RegExp(
@@ -63,7 +63,7 @@ const FIN_DIV_INT_RE = new RegExp(
 );
 const CLASSIC_FLOAT_TRAP_RE = /\b0\.1\s*\+\s*0\.2\b|\b0\.2\s*\+\s*0\.1\b/;
 const FIN_PARSE_FLOAT_RE = new RegExp(
-  `\\b(?:parseFloat|Number|float)\\s*\\([^\\n)]{0,120}${FIN_IDENT_SRC}[^\\n)]{0,120}\\)`,
+  `(?:\\b(?:parseFloat|Number|float)\\s*\\([^\\n)]{0,120}${FIN_IDENT_SRC}[^\\n)]{0,120}\\)|\\b\\w*${FIN_IDENT_SRC}\\w*\\s*(?::\\s*[\\w<>|&\\[\\]]+\\s*)?=\\s*(?:parseFloat|Number|float)\\s*\\([^\\n)]{0,120}\\))`,
   "i"
 );
 const FIN_MATH_ROUND_RE = new RegExp(
@@ -84,14 +84,14 @@ const PAYMENT_MUTATION_RE =
   /\b(?:stripe\s*\.\s*(?:charges|paymentIntents|payment_intents|refunds|transfers|payouts)\s*\.\s*create|razorpay\s*\.\s*(?:orders\s*\.\s*create|payments\s*\.\s*refund)|stripe\s*\.\s*(?:Charge|PaymentIntent|Refund|Transfer|Payout)\s*\.\s*create)\s*\(/;
 const IDEMPOTENCY_RE = /\bidempotency[_]?key\b/i;
 const RAW_CSV_JOIN_RE = new RegExp(
-  `(?:\\.map\\([^\\n]{0,120}(?:${FIN_IDENT_SRC}|csv|row|cell)[^\\n]{0,120}\\)[^\\n]{0,40}\\.join\\s*\\(\\s*["'],["']\\s*\\)|\\bcsv\\w*\\s*\\+=[^\\n]*(?:${FIN_IDENT_SRC}|\\$\\{|%s)|f["'][^"']*\\{[^}]*(?:${FIN_IDENT_SRC}|vendor|note|desc)[^}]*\\}\\s*,\\s*\\{)`,
+  `(?:\\.map\\([^\\n]{0,120}(?:${FIN_IDENT_SRC}|csv|row|cell)[^\\n]{0,120}\\)[^\\n]{0,40}\\.join\\s*\\(\\s*["'],["']\\s*\\)|\\bcsv\\w*\\s*\\+=[^\\n]*(?:${FIN_IDENT_SRC}|\\$\\{|%s)|\\b\\w*csv\\w*\\s*(?::\\s*string\\s*)?=\\s*\`[^\`]*\\$\\{[^}]*\\}\\s*,\\s*\\$\\{[^}]*\\}|f["'][^"']*\\{[^}]*(?:${FIN_IDENT_SRC}|vendor|note|desc)[^}]*\\}\\s*,\\s*\\{)`,
   "i"
 );
 const CSV_SAFE_GUARD_RE = /\b(?:sanitizeCsvTextCell|sanitizeCsvCell|serializeRfc4180Csv|csvEscape|escapeCsv)\b/i;
 const JSON_STRINGIFY_CALL_RE = /\bJSON\.stringify\s*\(/;
 const BIGINT_FIELD_RE = /\b(?:\w*(?:Minor|Paise|Cents|Pence)\b|BigInt\s*\()/;
 const PROMPT_LLM_MATH_RE =
-  /(?:calculate|compute|sum\s+up|add\s+up|total\s+up)\s+(?:the\s+)?(?:invoice|tax|vat|gst|refund|total|subtotal|balance|payout|discount|fee|amount)/i;
+  /(?:calculate|compute|sum\s+up|add\s+up|total\s+up)\s+(?:the\s+)?(?:[a-z]+\s+){0,3}(?:invoice|tax|vat|gst|refund|total|subtotal|balance|payout|discount|fee|amount)/i;
 const SQL_SUM_FIN_RE =
   /\bSUM\s*\(\s*(?:[\w."`[\]]*(?:amount|total|balance|subtotal|revenue|cost|fee|tax|gross|net|price)[\w."`[\]]*)\s*\)/i;
 const CURRENCY_SCOPE_RE = /\bGROUP\s+BY\b[\s\S]{0,80}\bcurrency\b|\bWHERE\b[\s\S]{0,120}\bcurrency\s*=/i;

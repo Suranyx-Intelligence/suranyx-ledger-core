@@ -476,4 +476,34 @@ describe("Financial code bug scanner (@suranyx/ledger-core/scan)", () => {
     expect(findings.some((f) => f.ruleId === "FIN-002")).toBe(true);
     expect(findings.some((f) => f.ruleId === "FIN-001")).toBe(true);
   });
+
+  it("catches LHS financial assignment float() math, template-literal CSV joins, and adjective-padded LLM prompts", () => {
+    const pyFindings = scanFinancialSource("total = float(raw) * 1.07\n", "calc.py");
+    expect(pyFindings.some((f) => f.ruleId === "FIN-001")).toBe(true);
+    expect(pyFindings.some((f) => f.ruleId === "FIN-002")).toBe(true);
+
+    const tsFloat = scanFinancialSource("const tax: number = parseFloat(input) * 0.18;\n", "calc.ts");
+    expect(tsFloat.some((f) => f.ruleId === "FIN-001")).toBe(true);
+    expect(tsFloat.some((f) => f.ruleId === "FIN-002")).toBe(true);
+
+    const csvTpl = scanFinancialSource("const csvLine = `${invoiceNote},${amount}`;\n", "export.ts");
+    expect(csvTpl.some((f) => f.ruleId === "FIN-007")).toBe(true);
+
+    const llmPrompt = scanFinancialSource(
+      'const prompt = "Calculate the final invoice total with 18% GST";\n',
+      "agent.ts"
+    );
+    expect(llmPrompt.some((f) => f.ruleId === "FIN-009")).toBe(true);
+
+    // Non-financial strings/math must remain 0 findings.
+    const clean = scanFinancialSource(
+      [
+        "const width = parseFloat(rawWidth) * 1.5;",
+        "const key = `${userId},${tenantId}`;",
+        'const hint = "Calculate the user profile age";',
+      ].join("\n"),
+      "ui.ts"
+    );
+    expect(clean).toEqual([]);
+  });
 });

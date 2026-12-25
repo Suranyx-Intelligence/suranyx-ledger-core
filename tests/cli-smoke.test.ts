@@ -230,4 +230,23 @@ describe("suranyx-ledger CLI smoke tests", () => {
     expect(parsed.jurisdiction).toBe("US");
     expect(parsed.entities.length).toBe(3);
   });
+
+  it("prints exact version for --version and -v with exit 0", () => {
+    expect(runCli(["--version"]).trim()).toBe("0.3.0");
+    expect(runCli(["-v"]).trim()).toBe("0.3.0");
+  });
+
+  it("exits 1 with stderr message for unknown commands", () => {
+    let exitCode = 0;
+    let stderr = "";
+    try {
+      execFileSync(process.execPath, [CLI_PATH, "not-a-real-cmd"], { encoding: "utf8" });
+    } catch (err: unknown) {
+      const e = err as { status?: number; stderr?: string };
+      exitCode = e.status ?? -1;
+      stderr = String(e.stderr ?? "");
+    }
+    expect(exitCode).toBe(1);
+    expect(stderr).toContain("Unknown command: not-a-real-cmd");
+  });
 });

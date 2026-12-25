@@ -47,8 +47,18 @@ function assertSupportedCurrency(raw: string): GlobalCurrencyCode {
   );
 }
 
+const UNSUPPORTED_CURRENCY_PREFIX_RE =
+  /(?:(?:^|[\s+-])(AU\$|CA\$|HK\$|NZ\$|MX\$|NT\$|A\$|C\$|R\$|Z\$)|\b(AUD|CAD|HKD|NZD|MXN|BRL|TWD)\b)/i;
+
 function detectGlobalCurrency(raw: string): GlobalCurrencyCode | undefined {
   const trimmed = raw.trim();
+  const unsupported = UNSUPPORTED_CURRENCY_PREFIX_RE.exec(trimmed);
+  if (unsupported) {
+    const token = (unsupported[1] ?? unsupported[2] ?? "").trim();
+    throw new MoneyParseError(
+      `Unsupported currency prefix "${token}": supported currencies are USD, EUR, GBP, INR, AED, SGD, JPY.`
+    );
+  }
   if (/^[+-]?\s*(?:S\$|SG\$)/i.test(trimmed) || /\bSGD\b/i.test(trimmed)) return "SGD";
   if (/^(?:[+-]?\s*)?AED\b/i.test(trimmed) || /\bAED$/i.test(trimmed)) return "AED";
   if (/^[+-]?\s*USD\b/i.test(trimmed) || /\bUSD$/i.test(trimmed) || /US\$/i.test(trimmed)) return "USD";

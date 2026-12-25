@@ -1,8 +1,8 @@
 {
   "name": "@suranyx/ledger-core",
   "mcpName": "io.github.Suranyx-Intelligence/suranyx-ledger-core",
-  "version": "0.2.0",
-  "description": "Zero-dependency pure-BigInt financial file auditor CLI (Stripe, PayPal, Wise, Revolut, OFX/QFX), fluent money API, AI agent financial guardrail SDK, SHA-256 hash-chained double-entry ledger, 7-currency & 4-jurisdiction global tax engine, O(N) 3-way reconciler, Excel DDE shield, and 9-tool stdio MCP server.",
+  "version": "0.3.0",
+  "description": "Zero-dependency Financial Engineering toolkit for TypeScript & AI agents: pure-BigInt money(), FIN-001..010 code scanner + SARIF Action, local visual Studio, init-agent wizard, Stripe/PayPal/Wise/Revolut/OFX auditor, SHA-256 double-entry ledger, 7-currency & 4-jurisdiction global tax engine, 10-tool stdio MCP server & 10 MIT Agent Skills.",
   "author": "Suranyx Engineering <engineering@suranyx.com>",
   "license": "MIT",
   "type": "module",
@@ -16,6 +16,14 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./studio": {
+      "types": "./dist/studio/index.d.ts",
+      "import": "./dist/studio/index.js"
+    },
+    "./scan": {
+      "types": "./dist/scan/index.d.ts",
+      "import": "./dist/scan/index.js"
     },
     "./money": {
       "types": "./dist/money/index.d.ts",
@@ -102,9 +110,12 @@
     "verify:release": "node scripts/verify-clean-release.mjs",
     "demo": "node dist/cli.js demo",
     "bench": "node dist/cli.js bench",
+    "bench:all": "node scripts/run-benchmarks.mjs",
     "inspect": "node dist/cli.js inspect",
     "audit:csv": "node dist/cli.js audit-csv",
     "mcp": "node dist/cli.js mcp",
+    "scan": "node dist/cli.js scan",
+    "studio": "node dist/cli.js studio",
     "new:adapter": "node dist/cli.js init-adapter",
     "tax": "node dist/cli.js tax"
   },

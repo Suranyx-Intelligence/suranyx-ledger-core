@@ -2,6 +2,15 @@
 
 All notable changes to `@suranyx/ledger-core` are documented in this file.
 
+## [0.3.0] - 2026-12-25
+
+### Added
+- **Deterministic Financial Code Bug Scanner (`./scan`, `scan . --strict`, `action.yml`)**: catches `FIN-001`..`FIN-010` across TypeScript, JavaScript, Python & SQL (float money math, unsafe float rounding, SQL `DOUBLE`/`REAL` columns, mutable ledger `UPDATE`/`DELETE`, missing payment idempotency keys, raw CSV DDE joins, `BigInt` `JSON.stringify` traps, LLM arithmetic prompts, and ungrouped `SUM()`), emits **SARIF 2.1.0** for GitHub Code Scanning, and ships a composite GitHub Action (`action.yml`).
+- **Zero-Account Local-First Visual Workbench (`npx -y @suranyx/ledger-core studio`, `./studio`)**: `127.0.0.1`-bound HTTP workbench hardened against DNS rebinding, cross-origin requests, path traversal & XSS (`0` `localStorage`, `0` telemetry), featuring 4 interactive tabs and Dark/Light themes.
+- **10-Skill "Financial Engineering Pro" MIT Agent Pack & Non-Destructive `init-agent` Wizard**: expanded `skills/*/SKILL.md` from `4` → `10` LF-only MIT skills (`npx skills add` & `npx skills sync`) plus idempotent `init-agent` setup supporting Claude Code, Cursor, Windsurf, Codex & Antigravity (preserving sibling MCP servers and prose).
+- **10th Canonical MCP & `./ai` Tool (`scan_financial_code`) + `2025-12-11` Official MCP Registry OIDC**: upgraded `server.json` to schema `2025-12-11` with case-sensitive `io.github.Suranyx-Intelligence/suranyx-ledger-core` namespace and Sigstore-verified GitHub Actions OIDC publisher (`.github/workflows/publish-mcp.yml`).
+- **Production Starter Recipes, Reproducible Benchmarks & 5-Tab Live Browser Studio**: added 4 zero-finding templates under `recipes/` (SaaS proration/marketplace split, AI refund guardrail, PostgreSQL & SQLite append-only schemas), `scripts/run-benchmarks.mjs` + `BENCHMARKS.md`, upgraded `docs/playground/index.html` to 5 interactive zero-backend tabs (`375px` exact), and reached **`590` offline tests across `16` suites & `10` ESM subpaths**.
+
 ## [0.2.0] — 2026-12-25
 
 ### Added

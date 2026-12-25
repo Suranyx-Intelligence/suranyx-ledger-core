@@ -28,6 +28,12 @@ const SKILL_SLUGS = [
   "double-entry-ledger-architecture",
   "ai-agent-financial-guardrails",
   "financial-csv-dde-security",
+  "stripe-billing-and-idempotency",
+  "multi-currency-fx-and-treasury",
+  "global-tax-vat-and-gst-engine",
+  "immutable-financial-sql-schema",
+  "financial-code-review-and-ci-gates",
+  "payment-reconciliation-and-ofx-parsing",
 ] as const;
 
 describe("Multi-registry distribution metadata & maintainer standards", () => {
@@ -140,7 +146,7 @@ describe("Multi-registry distribution metadata & maintainer standards", () => {
     const sec = readText("SECURITY.md");
     expect(sec).toContain("security@suranyx.com");
     expect(sec).toContain("48 hours");
-    expect(sec).toContain("0.2.x");
+    expect(sec).toContain("0.3.x");
     const coc = readText("CODE_OF_CONDUCT.md");
     expect(coc).toContain("Contributor Covenant v2.1");
     expect(coc).toContain("engineering@suranyx.com");

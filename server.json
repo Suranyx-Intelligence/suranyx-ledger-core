@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.Suranyx-Intelligence/suranyx-ledger-core",
   "title": "Suranyx Ledger Core",
-  "description": "Zero-dep BigInt ledger, AI guardrail, file auditor, tax & DDE MCP server (9 tools).",
-  "version": "0.2.0",
+  "description": "Zero-dep BigInt ledger, AI guardrail, file/code auditor & DDE MCP server (10 tools).",
+  "version": "0.3.0",
   "websiteUrl": "https://suranyx-intelligence.github.io/suranyx-ledger-core/",
   "repository": {
     "url": "https://github.com/Suranyx-Intelligence/suranyx-ledger-core",
@@ -14,7 +14,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@suranyx/ledger-core",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"

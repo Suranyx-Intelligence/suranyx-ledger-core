@@ -15,14 +15,13 @@
     <rect x="19" y="25.5" width="14" height="4.5" rx="1.2" fill="#F8FAFC"/>
     <rect x="9" y="19" width="24" height="4" rx="1.2" fill="#D8CBB3"/>
     <circle cx="31" cy="14.2" r="2.2" fill="#22C55E"/>
-    <text x="58" y="20" fill="#D8CBB3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600" letter-spacing="1.4">SURANYX OPEN CORE · @SURANYX/LEDGER-CORE v0.2.0</text>
-    <text x="58" y="39" fill="#9CA3AF" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">Stop AI agents &amp; IEEE-754 floats from hallucinating money.</text>
+    <text x="58" y="20" fill="#D8CBB3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600" letter-spacing="1.4">SURANYX OPEN CORE · @SURANYX/LEDGER-CORE</text>
+    <text x="58" y="39" fill="#9CA3AF" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">Zero-dependency Financial Engineering toolkit for TypeScript &amp; AI agents.</text>
   </g>
 
   <!-- Main side-by-side comparison cards -->
   <g transform="translate(56, 110)">
-    <!-- Left: Float drift -->
-    <rect width="560" height="162" rx="12" fill="#111318" stroke="#EF4444" stroke-opacity="0.45" stroke-width="1.5"/>
+    <rect width="560" height="162" rx="12" fill="#121722" stroke="#EF4444" stroke-opacity="0.45" stroke-width="1.5"/>
     <text x="28" y="36" fill="#F87171" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700" letter-spacing="0.8">✕  JS NUMBER FLOAT (IEEE-754 · 3,000 ROWS + 18% GST)</text>
     <text x="28" y="88" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="34" font-weight="700">$38,012.5199999998</text>
     <rect x="28" y="110" width="218" height="30" rx="6" fill="#2A1215" stroke="#EF4444" stroke-opacity="0.4"/>
@@ -31,8 +30,7 @@
   </g>
 
   <g transform="translate(664, 110)">
-    <!-- Right: BigInt exact -->
-    <rect width="560" height="162" rx="12" fill="#111318" stroke="#22C55E" stroke-opacity="0.55" stroke-width="1.5"/>
+    <rect width="560" height="162" rx="12" fill="#121722" stroke="#22C55E" stroke-opacity="0.55" stroke-width="1.5"/>
     <text x="28" y="36" fill="#22C55E" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700" letter-spacing="0.8">✓  @SURANYX/LEDGER-CORE (PURE BIGINT MINOR UNITS)</text>
     <text x="28" y="88" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="40" font-weight="700">$38,016.00</text>
     <rect x="28" y="110" width="168" height="30" rx="6" fill="#0B2214" stroke="#22C55E" stroke-opacity="0.45"/>
@@ -42,7 +40,7 @@
 
   <!-- Bottom feature strip -->
   <g transform="translate(56, 304)">
-    <text x="0" y="18" fill="#D8CBB3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600">0 Runtime Deps · 9-Tool MCP · 4 Agent Skills · check CLI · ./money · ./ai · 444 Tests · MIT</text>
-    <text x="1168" y="18" text-anchor="end" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">npx -y @suranyx/ledger-core mcp</text>
+    <text x="0" y="18" fill="#D8CBB3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600">0 Runtime Deps · 10-Tool MCP · 10 Agent Skills · Local Studio · Code Scanner · MIT</text>
+    <text x="1168" y="18" text-anchor="end" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">npx -y @suranyx/ledger-core init-agent</text>
   </g>
 </svg>

@@ -1,0 +1,162 @@
+name: "Suranyx Financial Guardrail Action"
+description: "Scan code for IEEE-754 money bugs (FIN-001..FIN-010, SARIF 2.1.0) and audit Stripe/PayPal/Wise/Revolut/OFX files for drift, duplicates & DDE attacks."
+author: "Suranyx Engineering"
+branding:
+  icon: "shield"
+  color: "gray-dark"
+
+inputs:
+  mode:
+    description: "Execution mode: scan, check, or both."
+    required: false
+    default: "scan"
+  path:
+    description: "Directory or file path for code scanning."
+    required: false
+    default: "."
+  files:
+    description: "Optional space-separated CSV/OFX/QFX file paths for statement auditing (used when mode is check or both)."
+    required: false
+    default: ""
+  strict:
+    description: "Fail the job when errors (scan) or violations/threats (check) are found."
+    required: false
+    default: "true"
+  format:
+    description: "Output format for scan: text, markdown, sarif, or json."
+    required: false
+    default: "markdown"
+  sarif-file:
+    description: "Optional output path for SARIF 2.1.0 report (for GitHub Security Code Scanning upload)."
+    required: false
+    default: ""
+  ignore:
+    description: "Optional comma-separated rule IDs to ignore (e.g. FIN-008,FIN-010)."
+    required: false
+    default: ""
+  node-version:
+    description: "Node.js version to run with."
+    required: false
+    default: "22"
+
+outputs:
+  findings-count:
+    description: "Total findings detected by scan."
+    value: ${{ steps.run-guardrail.outputs.findings-count }}
+  error-count:
+    description: "Total error-severity findings detected by scan."
+    value: ${{ steps.run-guardrail.outputs.error-count }}
+  sarif-path:
+    description: "Path to generated SARIF 2.1.0 file (if requested)."
+    value: ${{ steps.run-guardrail.outputs.sarif-path }}
+  passed:
+    description: "true when all enabled checks passed strict policy."
+    value: ${{ steps.run-guardrail.outputs.passed }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Build local CLI if running from action checkout
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [ -f "${{ github.action_path }}/package.json" ] && [ ! -f "${{ github.action_path }}/dist/cli.js" ]; then
+          npm --prefix "${{ github.action_path }}" ci --ignore-scripts
+          npm --prefix "${{ github.action_path }}" run build
+        fi
+
+    - name: Run Suranyx financial guardrail
+      id: run-guardrail
+      shell: bash
+      env:
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_FILES: ${{ inputs.files }}
+        INPUT_STRICT: ${{ inputs.strict }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+        INPUT_IGNORE: ${{ inputs.ignore }}
+        ACTION_CLI: "${{ github.action_path }}/dist/cli.js"
+      run: |
+        set -uo pipefail
+        CLI_CMD="npx -y @suranyx/ledger-core"
+        if [ -f "${ACTION_CLI}" ]; then
+          CLI_CMD="node ${ACTION_CLI}"
+        fi
+
+        OVERALL_PASSED="true"
+        FINDINGS_COUNT="0"
+        ERROR_COUNT="0"
+        SARIF_OUT=""
+
+        if [ "${INPUT_MODE}" = "scan" ] || [ "${INPUT_MODE}" = "both" ]; then
+          SCAN_ARGS=("scan" "${INPUT_PATH}" "--format" "json")
+          if [ -n "${INPUT_IGNORE}" ]; then
+            SCAN_ARGS+=("--ignore" "${INPUT_IGNORE}")
+          fi
+          JSON_OUT="$(${CLI_CMD} "${SCAN_ARGS[@]}")"
+          FINDINGS_COUNT="$(node --input-type=module -e 'const d = JSON.parse(process.argv[1]); console.log(d.totalFindings ?? 0);' "${JSON_OUT}")"
+          ERROR_COUNT="$(node --input-type=module -e 'const d = JSON.parse(process.argv[1]); console.log(d.errorCount ?? 0);' "${JSON_OUT}")"
+
+          FMT_ARGS=("scan" "${INPUT_PATH}" "--format" "${INPUT_FORMAT}")
+          if [ -n "${INPUT_IGNORE}" ]; then
+            FMT_ARGS+=("--ignore" "${INPUT_IGNORE}")
+          fi
+          if [ "${INPUT_FORMAT}" = "markdown" ]; then
+            MD_OUT="$(${CLI_CMD} "${FMT_ARGS[@]}")"
+            echo "${MD_OUT}"
+            if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+              echo "${MD_OUT}" >> "${GITHUB_STEP_SUMMARY}"
+            fi
+          elif [ "${INPUT_FORMAT}" = "sarif" ]; then
+            SARIF_TARGET="${INPUT_SARIF_FILE:-suranyx-scan.sarif}"
+            ${CLI_CMD} "${FMT_ARGS[@]}" > "${SARIF_TARGET}"
+            SARIF_OUT="${SARIF_TARGET}"
+          else
+            ${CLI_CMD} "${FMT_ARGS[@]}"
+          fi
+
+          if [ -n "${INPUT_SARIF_FILE}" ] && [ "${INPUT_FORMAT}" != "sarif" ]; then
+            SARIF_ARGS=("scan" "${INPUT_PATH}" "--format" "sarif")
+            if [ -n "${INPUT_IGNORE}" ]; then
+              SARIF_ARGS+=("--ignore" "${INPUT_IGNORE}")
+            fi
+            ${CLI_CMD} "${SARIF_ARGS[@]}" > "${INPUT_SARIF_FILE}"
+            SARIF_OUT="${INPUT_SARIF_FILE}"
+          fi
+
+          if [ "${INPUT_STRICT}" = "true" ] && [ "${ERROR_COUNT}" -gt 0 ]; then
+            OVERALL_PASSED="false"
+          fi
+        fi
+
+        if [ "${INPUT_MODE}" = "check" ] || [ "${INPUT_MODE}" = "both" ]; then
+          for target_file in ${INPUT_FILES}; do
+            if [ "${INPUT_FORMAT}" = "markdown" ]; then
+              CHK_MD="$(${CLI_CMD} check "${target_file}" --format markdown)"
+              echo "${CHK_MD}"
+              if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+                echo "${CHK_MD}" >> "${GITHUB_STEP_SUMMARY}"
+              fi
+            fi
+            if [ "${INPUT_STRICT}" = "true" ]; then
+              if ! ${CLI_CMD} check "${target_file}" --strict > /dev/null; then
+                OVERALL_PASSED="false"
+              fi
+            fi
+          done
+        fi
+
+        echo "findings-count=${FINDINGS_COUNT}" >> "${GITHUB_OUTPUT}"
+        echo "error-count=${ERROR_COUNT}" >> "${GITHUB_OUTPUT}"
+        echo "sarif-path=${SARIF_OUT}" >> "${GITHUB_OUTPUT}"
+        echo "passed=${OVERALL_PASSED}" >> "${GITHUB_OUTPUT}"
+
+        if [ "${INPUT_STRICT}" = "true" ] && [ "${OVERALL_PASSED}" != "true" ]; then
+          exit 1
+        fi

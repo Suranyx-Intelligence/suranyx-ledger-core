@@ -13,6 +13,7 @@
  *   suranyx-ledger reconcile --bank bank.csv [--books tally.xml] [--gst gstr2b.json] [--out audit.csv]
  */
 
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
@@ -32,6 +33,17 @@ import {
   formatAuditReportMarkdown,
   formatAuditReportText,
 } from "./check/index.js";
+import {
+  formatScanReportJson,
+  formatScanReportMarkdown,
+  formatScanReportSarif,
+  formatScanReportText,
+  scanFinancialFiles,
+  type ScanSourceFileInput,
+} from "./scan/index.js";
+import { startStudioServer } from "./studio/index.js";
+import { InitAgentError, initAgentProject } from "./initAgent.js";
+import { LEDGER_CORE_VERSION } from "./index.js";
 import { parseCsvRowsLinear } from "./parsers/safeTextParsers.js";
 import { ingestFinancialDocument } from "./ingestFinancialDocument.js";
 import { startMcpStdioServer } from "./mcp/server.js";
@@ -278,7 +290,7 @@ function makeSyntheticBenchmarkBundle(rowCount: number): CanonicalIngestionBundl
 
 function runDemo(): void {
   console.log("====================================================================");
-  console.log("@suranyx/ledger-core v0.2.0 — Zero-Dependency Pure-BigInt Demo");
+  console.log("@suranyx/ledger-core v0.3.0 — Zero-Dependency Pure-BigInt Demo");
   console.log("====================================================================");
 
   // 1. Multi-currency isolation (USD + INR never summed together)
@@ -978,8 +990,216 @@ function runCheck(positionals: readonly string[], flags: Map<string, string>): v
   }
 }
 
+const SCAN_SUPPORTED_EXTS = new Set([
+  ".ts", ".tsx", ".mts", ".cts",
+  ".js", ".jsx", ".mjs", ".cjs",
+  ".py", ".sql",
+]);
+const SCAN_SKIP_DIRS = new Set([
+  "node_modules", ".git", "dist", "build", ".next", ".turbo",
+  "coverage", "__pycache__", ".venv", "vendor",
+]);
+const SCAN_MAX_FILE_BYTES = 1024 * 1024;
+
+function collectScanTargets(rootPath: string, maxFiles: number): ScanSourceFileInput[] {
+  const out: ScanSourceFileInput[] = [];
+  const cwdBase = process.cwd();
+
+  const visit = (absPath: string): void => {
+    if (out.length >= maxFiles) return;
+    let stat: fs.Stats;
+    try {
+      stat = fs.statSync(absPath);
+    } catch {
+      return;
+    }
+    if (stat.isDirectory()) {
+      const base = path.basename(absPath);
+      if (SCAN_SKIP_DIRS.has(base)) return;
+      let entries: string[];
+      try {
+        entries = fs.readdirSync(absPath).sort();
+      } catch {
+        return;
+      }
+      for (const entry of entries) {
+        if (out.length >= maxFiles) break;
+        visit(path.join(absPath, entry));
+      }
+      return;
+    }
+    if (!stat.isFile()) return;
+    if (stat.size > SCAN_MAX_FILE_BYTES) return;
+    const lower = absPath.toLowerCase();
+    if (lower.endsWith(".min.js") || lower.endsWith(".d.ts")) return;
+    const ext = path.extname(lower);
+    if (!SCAN_SUPPORTED_EXTS.has(ext)) return;
+
+    let content = "";
+    try {
+      content = fs.readFileSync(absPath, "utf8");
+    } catch {
+      return;
+    }
+    const rel = path.relative(cwdBase, absPath).replace(/\\/g, "/");
+    out.push({
+      filePath: rel && !rel.startsWith("..") ? rel : absPath.replace(/\\/g, "/"),
+      content,
+    });
+  };
+
+  visit(rootPath);
+  return out;
+}
+
+function runScan(positionals: readonly string[], flags: Map<string, string>): void {
+  const targetArg = positionals[0] ?? flags.get("path") ?? ".";
+  const absTarget = path.resolve(targetArg);
+  if (!fs.existsSync(absTarget)) {
+    console.error(`Path not found: ${absTarget}`);
+    process.exitCode = 1;
+    return;
+  }
+
+  const rawMax = Number.parseInt(flags.get("max-files") ?? "2000", 10);
+  const maxFiles = Number.isInteger(rawMax) && rawMax >= 1 && rawMax <= 20_000 ? rawMax : 2000;
+  const ignoreRules = (flags.get("ignore") ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const files = collectScanTargets(absTarget, maxFiles);
+  const report = scanFinancialFiles(files, { ignoreRules });
+  const fmt = (flags.get("format") ?? "text").toLowerCase();
+  const strict = flags.get("strict") === "true";
+
+  if (fmt === "json") {
+    console.log(formatScanReportJson(report));
+  } else if (fmt === "markdown" || fmt === "md") {
+    console.log(formatScanReportMarkdown(report));
+  } else if (fmt === "sarif") {
+    console.log(formatScanReportSarif(report, LEDGER_CORE_VERSION));
+  } else {
+    console.log(formatScanReportText(report));
+  }
+
+  if (strict && report.errorCount > 0) {
+    process.exitCode = 1;
+  }
+}
+
+function openBrowserSafe(url: string): void {
+  if (!/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(url)) return;
+  try {
+    if (process.platform === "win32") {
+      const child = spawn("cmd.exe", ["/c", "start", "", url], { detached: true, stdio: "ignore" });
+      child.unref();
+    } else if (process.platform === "darwin") {
+      const child = spawn("open", [url], { detached: true, stdio: "ignore" });
+      child.unref();
+    } else {
+      const child = spawn("xdg-open", [url], { detached: true, stdio: "ignore" });
+      child.unref();
+    }
+  } catch {
+    // Headless or restricted environment — user can open printed URL manually.
+  }
+}
+
+async function runStudio(positionals: readonly string[], flags: Map<string, string>): Promise<void> {
+  const dirArg = positionals[0] ?? flags.get("dir") ?? ".";
+  const absDir = path.resolve(dirArg);
+  if (!fs.existsSync(absDir) || !fs.statSync(absDir).isDirectory()) {
+    console.error(`Workspace directory not found: ${absDir}`);
+    process.exitCode = 1;
+    return;
+  }
+  const rawPort = flags.get("port") ?? "4173";
+  if (!/^\d+$/.test(rawPort)) {
+    console.error(`Invalid port: "${rawPort}". Expected integer 0..65535.`);
+    process.exitCode = 1;
+    return;
+  }
+  const port = Number.parseInt(rawPort, 10);
+  if (port < 0 || port > 65535) {
+    console.error(`Invalid port: ${port}. Expected integer 0..65535.`);
+    process.exitCode = 1;
+    return;
+  }
+
+  const handle = await startStudioServer({ port, host: "127.0.0.1", workspaceDir: absDir });
+  console.log("====================================================================");
+  console.log(`Suranyx Ledger Studio v${LEDGER_CORE_VERSION}`);
+  console.log(`URL       : ${handle.url}`);
+  console.log(`Workspace : ${handle.workspaceDir}`);
+  console.log("100% local · zero telemetry · press Ctrl+C to stop");
+  console.log("====================================================================");
+
+  const noOpen = flags.get("no-open") === "true";
+  if (!noOpen && !process.env.CI && port !== 0) {
+    openBrowserSafe(handle.url);
+  }
+
+  await new Promise<void>((resolve) => {
+    const shutdown = () => {
+      process.off("SIGINT", shutdown);
+      process.off("SIGTERM", shutdown);
+      handle.close().then(() => resolve());
+    };
+    process.on("SIGINT", shutdown);
+    process.on("SIGTERM", shutdown);
+  });
+}
+
+function runInitAgent(positionals: readonly string[], flags: Map<string, string>): void {
+  const targetDir = positionals[0] ?? flags.get("dir") ?? ".";
+  const agentsRaw = flags.get("agents");
+  const agents = agentsRaw ? [agentsRaw] : undefined;
+  const dryRun = flags.get("dry-run") === "true";
+  const force = flags.get("force") === "true";
+  const asJson = flags.get("json") === "true";
+
+  try {
+    const result = initAgentProject({ targetDir, agents, dryRun, force });
+    if (asJson) {
+      console.log(JSON.stringify(result, null, 2));
+      return;
+    }
+    console.log("====================================================================");
+    console.log(`Suranyx Agent Setup (${dryRun ? "DRY RUN — 0 files written" : "APPLIED"})`);
+    console.log(`Target : ${result.targetDir}`);
+    console.log(`Agents : ${result.agents.join(", ")}`);
+    console.log("====================================================================");
+    for (const item of result.actions) {
+      console.log(`  [${item.action.toUpperCase().padEnd(9)}] ${item.filePath} (${item.agent})`);
+    }
+    console.log(
+      `\nSummary: created=${result.createdCount} updated=${result.updatedCount} unchanged=${result.unchangedCount}`
+    );
+    console.log("Next steps:");
+    console.log("  npx skills add Suranyx-Intelligence/suranyx-ledger-core");
+    console.log("  npx -y @suranyx/ledger-core studio");
+  } catch (err) {
+    if (err instanceof InitAgentError) {
+      console.error(`ERROR [${err.code}]: ${err.message}`);
+    } else {
+      console.error(err instanceof Error ? err.message : String(err));
+    }
+    process.exitCode = 1;
+  }
+}
+
 const { command, positionals, flags } = parseFlags(process.argv.slice(2));
 switch (command) {
+  case "init-agent":
+    runInitAgent(positionals, flags);
+    break;
+  case "studio":
+    await runStudio(positionals, flags);
+    break;
+  case "scan":
+    runScan(positionals, flags);
+    break;
   case "check":
     runCheck(positionals, flags);
     break;
@@ -1010,13 +1230,16 @@ switch (command) {
   default:
     console.log(
       [
-        "@suranyx/ledger-core v0.2.0 — Zero-Dependency Pure-BigInt Financial Engine & MCP Server",
+        "@suranyx/ledger-core v0.3.0 — Zero-Dependency Pure-BigInt Financial Engine & MCP Server",
         "",
         "Commands:",
+        "  suranyx-ledger init-agent [dir] [--agents all|claude,cursor,windsurf,codex,antigravity] [--dry-run] [--force] [--json]",
+        "  suranyx-ledger studio [dir] [--port 4173] [--no-open]",
+        "  suranyx-ledger scan [path] [--format text|json|markdown|sarif] [--strict] [--ignore FIN-008,FIN-010]",
         "  suranyx-ledger check <file> [--format text|json|markdown] [--strict]",
+        "  suranyx-ledger mcp",
         "  suranyx-ledger demo",
         "  suranyx-ledger bench [--rows 10000]",
-        "  suranyx-ledger mcp",
         "  suranyx-ledger inspect <file> [--json]",
         "  suranyx-ledger audit-csv <file> [--strict] [--json]",
         "  suranyx-ledger init-adapter <slug> [--out <dir>]",

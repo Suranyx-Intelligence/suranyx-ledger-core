@@ -1,28 +1,54 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>@suranyx/ledger-core — Pure-BigInt Global Playground</title>
+  <title>@suranyx/ledger-core — 5-Tab Pure-BigInt Financial Studio</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B0E14'/%3E%3Crect x='14' y='18' width='22' height='7' rx='2' fill='%23F8FAFC'/%3E%3Crect x='28' y='39' width='22' height='7' rx='2' fill='%23F8FAFC'/%3E%3Crect x='14' y='29' width='36' height='6' rx='2' fill='%23D8CBB3'/%3E%3Ccircle cx='48' cy='21.5' r='3.5' fill='%2322C55E'/%3E%3Ccircle cx='16' cy='42.5' r='3.5' fill='%23D8CBB3'/%3E%3C/svg%3E" />
   <style>
-    :root {
+    :root, [data-theme="dark"] {
       color-scheme: dark;
       --bg: #0B0E14;
-      --panel: #111318;
+      --panel: #121722;
       --elevated: #1E1E1C;
-      --border: #27272A;
-      --border-strong: #3F3F46;
+      --border: #272E3D;
+      --border-strong: #3B4457;
       --ink: #F8FAFC;
       --champagne: #D8CBB3;
-      --muted: #A1A1AA;
+      --muted: #9BA3B4;
       --green: #22C55E;
+      --green-bg: rgba(34, 197, 94, 0.12);
       --red: #F87171;
+      --red-bg: rgba(248, 113, 113, 0.12);
+      --warn: #FBBF24;
+      --warn-bg: rgba(251, 191, 36, 0.12);
+      --btn-active-bg: #F8FAFC;
+      --btn-active-ink: #0B0E14;
+    }
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg: #F4F5F7;
+      --panel: #FFFFFF;
+      --elevated: #ECEEF2;
+      --border: #D6DBE5;
+      --border-strong: #B6BFCE;
+      --ink: #0B0E14;
+      --champagne: #6E5D3E;
+      --muted: #4E586B;
+      --green: #15803D;
+      --green-bg: rgba(21, 128, 61, 0.10);
+      --red: #B91C1C;
+      --red-bg: rgba(185, 28, 28, 0.08);
+      --warn: #92400E;
+      --warn-bg: rgba(146, 64, 14, 0.10);
+      --btn-active-bg: #0B0E14;
+      --btn-active-ink: #F8FAFC;
     }
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
       margin: 0;
       padding: 0;
+      width: 100%;
       max-width: 100%;
       overflow-x: hidden;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -32,47 +58,66 @@
     }
     .wrap {
       width: 100%;
-      max-width: 980px;
+      max-width: 1040px;
       min-width: 0;
       margin: 0 auto;
-      padding: 28px 16px 56px;
+      padding: 24px 16px 56px;
     }
     header {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
       border-bottom: 1px solid var(--border);
-      padding-bottom: 18px;
-      margin-bottom: 22px;
+      padding-bottom: 16px;
+      margin-bottom: 18px;
       min-width: 0;
     }
     .brand { display: flex; align-items: center; gap: 12px; min-width: 0; max-width: 100%; }
     .brand > div { min-width: 0; }
     h1 {
       margin: 0;
-      font-size: 19px;
+      font-size: 18px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       color: var(--ink);
       overflow-wrap: anywhere;
     }
-    .sub { color: var(--muted); font-size: 13px; margin: 3px 0 0; overflow-wrap: anywhere; }
+    .sub { color: var(--muted); font-size: 12.5px; margin: 2px 0 0; overflow-wrap: anywhere; }
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      max-width: 100%;
+    }
     .pill {
       font-size: 11px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      padding: 5px 11px;
-      border: 1px solid rgba(216, 203, 179, 0.35);
+      padding: 5px 10px;
+      border: 1px solid var(--border-strong);
       border-radius: 999px;
       color: var(--champagne);
       background: var(--elevated);
       max-width: 100%;
+      overflow-wrap: anywhere;
     }
+    .theme-btn {
+      background: var(--panel);
+      color: var(--ink);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .theme-btn:hover { border-color: var(--champagne); }
     .tabs, .regions {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       min-width: 0;
       max-width: 100%;
     }
@@ -80,10 +125,10 @@
       background: var(--panel);
       color: var(--muted);
       border: 1px solid var(--border);
-      padding: 9px 14px;
+      padding: 8px 13px;
       border-radius: 8px;
       cursor: pointer;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       max-width: 100%;
       min-width: 0;
@@ -91,14 +136,17 @@
       text-align: center;
     }
     .tab.active {
-      background: var(--ink);
-      color: var(--bg);
-      border-color: var(--ink);
+      background: var(--btn-active-bg);
+      color: var(--btn-active-ink);
+      border-color: var(--btn-active-bg);
     }
     .region-btn.active {
       background: var(--champagne);
-      color: var(--bg);
+      color: #0B0E14;
       border-color: var(--champagne);
+    }
+    [data-theme="light"] .region-btn.active {
+      color: #FFFFFF;
     }
     .card {
       background: var(--panel);
@@ -106,6 +154,13 @@
       border-radius: 12px;
       padding: 18px;
       margin-bottom: 16px;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .subcard {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
       min-width: 0;
       max-width: 100%;
     }
@@ -126,36 +181,106 @@
       color: var(--ink);
       border: 1px solid var(--border-strong);
       border-radius: 8px;
-      padding: 10px 12px;
+      padding: 9px 11px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 13px;
+      font-size: 12.5px;
     }
-    textarea { min-height: 110px; resize: vertical; }
-    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; align-items: center; }
-    button.preset {
+    textarea { min-height: 112px; resize: vertical; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; align-items: center; min-width: 0; }
+    button.preset, button.action-btn {
       background: var(--bg);
       color: var(--champagne);
       border: 1px solid var(--border-strong);
       padding: 7px 11px;
       border-radius: 6px;
       font-size: 12px;
+      font-weight: 600;
       cursor: pointer;
       max-width: 100%;
+      white-space: normal;
+      text-align: center;
     }
-    button.preset:hover { border-color: var(--champagne); }
+    button.action-btn.primary {
+      background: var(--btn-active-bg);
+      color: var(--btn-active-ink);
+      border-color: var(--btn-active-bg);
+    }
+    button.preset:hover, button.action-btn:hover { border-color: var(--champagne); }
     .result-box {
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 13px;
+      padding: 12px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12.5px;
+      font-size: 12px;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
       word-break: break-word;
       min-width: 0;
       max-width: 100%;
       overflow-x: auto;
+    }
+    .status-banner {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .status-banner.pass { background: var(--green-bg); color: var(--green); border-color: var(--green); }
+    .status-banner.fail { background: var(--red-bg); color: var(--red); border-color: var(--red); }
+    .status-banner.warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }
+    .finding-list { display: flex; flex-direction: column; gap: 8px; min-width: 0; max-width: 100%; }
+    .finding-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .finding-head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .badge {
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 700;
+    }
+    .badge.err { background: var(--red-bg); color: var(--red); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); }
+    .badge.ok { background: var(--green-bg); color: var(--green); }
+    .share-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .share-chip {
+      background: var(--elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: var(--ink);
     }
     pre, code { max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
     pre { overflow-x: auto; margin: 0; }
@@ -171,17 +296,17 @@
     }
     table {
       width: 100%;
-      min-width: 480px;
+      min-width: 460px;
       border-collapse: collapse;
-      font-size: 12.5px;
+      font-size: 12px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
-    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
-    th { color: var(--champagne); font-size: 11.5px; background: var(--elevated); }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--champagne); font-size: 11px; background: var(--elevated); }
     td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .good { color: var(--green); }
     .bad { color: var(--red); }
-    .note { color: var(--muted); font-size: 12px; margin: 10px 0 0; overflow-wrap: anywhere; }
+    .note { color: var(--muted); font-size: 12px; margin: 8px 0 0; overflow-wrap: anywhere; }
     .hidden { display: none; }
     footer {
       margin-top: 28px;
@@ -192,10 +317,11 @@
     }
     footer a { color: var(--champagne); text-decoration: underline; text-underline-offset: 3px; }
     @media (max-width: 480px) {
-      .wrap { padding: 18px 12px 44px; }
+      .wrap { padding: 16px 12px 42px; }
       .card { padding: 13px; }
-      .tab, .region-btn { padding: 8px 11px; font-size: 12px; }
-      th, td { padding: 8px 7px; font-size: 11.5px; }
+      .tab, .region-btn { padding: 7px 9px; font-size: 11.5px; }
+      th, td { padding: 7px 7px; font-size: 11px; }
+      .pill { font-size: 10.5px; }
     }
   </style>
 </head>
@@ -204,7 +330,7 @@
     <header>
       <div class="brand">
         <svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true" style="flex-shrink:0;">
-          <rect width="64" height="64" rx="14" fill="#1E1E1C" stroke="#D8CBB3" stroke-opacity="0.4" stroke-width="1.5"/>
+          <rect width="64" height="64" rx="14" fill="#1E1E1C" stroke="#D8CBB3" stroke-opacity="0.45" stroke-width="1.5"/>
           <rect x="14" y="18" width="22" height="7" rx="2" fill="#F8FAFC"/>
           <rect x="28" y="39" width="22" height="7" rx="2" fill="#F8FAFC"/>
           <rect x="14" y="29" width="36" height="6" rx="2" fill="#D8CBB3"/>
@@ -213,19 +339,25 @@
         </svg>
         <div>
           <h1>@suranyx/ledger-core</h1>
-          <p class="sub">Zero-CDN, zero-backend browser playground — pure BigInt, DDE shield &amp; global tax/VAT lab.</p>
+          <p class="sub">Zero-CDN, zero-backend 5-tab browser studio — pure BigInt, FIN-001..010 scanner, AI guardrail, DDE shield &amp; tax/VAT lab.</p>
         </div>
       </div>
-      <span class="pill">0 Deps · 0n Drift · 7-Tool MCP</span>
+      <div class="header-actions">
+        <span class="pill">0 Deps · 10-Tool MCP · 10 Skills</span>
+        <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme">Light Mode</button>
+      </div>
     </header>
 
     <div class="tabs" role="tablist" aria-label="Playground labs">
-      <button class="tab active" data-tab="float" type="button" role="tab">1. Float vs BigInt Lab</button>
-      <button class="tab" data-tab="dde" type="button" role="tab">2. DDE Formula Shield</button>
-      <button class="tab" data-tab="tax" type="button" role="tab">3. Global Tax &amp; VAT Lab</button>
+      <button class="tab active" data-tab="float" type="button" role="tab">1. Float vs BigInt</button>
+      <button class="tab" data-tab="scanner" type="button" role="tab">2. Code Scanner</button>
+      <button class="tab" data-tab="guardrail" type="button" role="tab">3. AI Guardrail</button>
+      <button class="tab" data-tab="dde" type="button" role="tab">4. DDE Neutralizer</button>
+      <button class="tab" data-tab="tax" type="button" role="tab">5. Global Tax &amp; VAT</button>
     </div>
 
-    <section id="panel-float" class="card">
+    <!-- TAB 1: Float vs BigInt + money().allocate() -->
+    <section id="panel-float" class="card" role="tabpanel">
       <label for="float-input">Comma- or newline-separated decimal amounts (plus optional % tax rate):</label>
       <textarea id="float-input">0.10, 0.20, 19.99, 33.33, 0.07</textarea>
       <div class="btn-row">
@@ -240,9 +372,71 @@
         <div class="result-box"><strong>JS Number (IEEE-754 Float)</strong><div id="out-float" class="bad"></div></div>
         <div class="result-box"><strong>Pure BigInt (Half-Up Minor Units)</strong><div id="out-bigint" class="good"></div></div>
       </div>
+
+      <div class="subcard">
+        <label style="color:var(--champagne);">Live <code>money("$10.00").allocate([1, 1, 1])</code> Penny-Exact Splitter</label>
+        <div class="grid2">
+          <div>
+            <label for="alloc-amount">Amount (USD, EUR, GBP, INR)</label>
+            <input id="alloc-amount" type="text" value="$10.00" />
+          </div>
+          <div>
+            <label for="alloc-ratios">Integer Ratios (comma-separated)</label>
+            <input id="alloc-ratios" type="text" value="1, 1, 1" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-alloc-run" class="action-btn primary" type="button">Allocate Exact Shares</button>
+          <button id="btn-alloc-market" class="preset" type="button">Marketplace $99.97 [15, 80, 5]</button>
+          <button id="btn-alloc-neg" class="preset" type="button">Refund -$10.00 [1, 1, 1]</button>
+        </div>
+        <div id="out-alloc-shares" class="share-grid"></div>
+        <div id="out-alloc-summary" class="result-box" style="margin-top:8px;"></div>
+      </div>
     </section>
 
-    <section id="panel-dde" class="card hidden">
+    <!-- TAB 2: Code Bug Scanner (FIN-001..FIN-010) -->
+    <section id="panel-scanner" class="card hidden" role="tabpanel">
+      <label for="scan-input">Paste TypeScript, JavaScript, Python, or SQL source code to detect <code>FIN-001</code>..<code>FIN-010</code> bugs locally:</label>
+      <textarea id="scan-input" style="min-height:150px;"></textarea>
+      <div class="btn-row">
+        <button id="btn-scan-run" class="action-btn primary" type="button">Scan Source Code</button>
+        <button id="btn-scan-buggy" class="preset" type="button">Load Buggy Billing Sample</button>
+        <button id="btn-scan-clean" class="preset" type="button">Load Clean BigInt Sample</button>
+      </div>
+      <div id="out-scan-banner" class="status-banner"></div>
+      <div id="out-scan-findings" class="finding-list"></div>
+    </section>
+
+    <!-- TAB 3: AI Agent Financial Guardrail -->
+    <section id="panel-guardrail" class="card hidden" role="tabpanel">
+      <p class="note" style="margin:0 0 12px;">Catches 1-cent LLM arithmetic hallucinations (<code>DRIFT_DETECTED</code>), currency mix-ups (<code>CURRENCY_MISMATCH</code>), and ungrounded claims (<code>REFUSE_TO_GUESS</code>).</p>
+      <div class="grid2">
+        <div>
+          <label for="guard-text">AI Agent Draft Reply</label>
+          <textarea id="guard-text" style="min-height:120px;">Subtotal is $100.00, tax is $18.00, total due is $121.48, and bonus credit is $25.00.</textarea>
+        </div>
+        <div>
+          <label for="guard-truth">Authoritative Ground Truth (JSON map)</label>
+          <textarea id="guard-truth" style="min-height:120px;">{
+  "subtotal": "$100.00",
+  "tax": "$18.00",
+  "total": "$118.00"
+}</textarea>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button id="btn-guard-verify" class="action-btn primary" type="button">Verify Agent Output</button>
+        <button id="btn-guard-drift" class="preset" type="button">Load $3.48 Drift + Unbacked Claim</button>
+        <button id="btn-guard-exact" class="preset" type="button">Load Exact Match (VERIFIED)</button>
+        <button id="btn-guard-cur" class="preset" type="button">Load Currency Mismatch</button>
+      </div>
+      <div id="out-guard-banner" class="status-banner"></div>
+      <div id="out-guard-details" class="finding-list"></div>
+    </section>
+
+    <!-- TAB 4: DDE Neutralizer -->
+    <section id="panel-dde" class="card hidden" role="tabpanel">
       <label for="dde-input">Paste untrusted spreadsheet cell text (ASCII, zero-width, full-width Unicode, bidi):</label>
       <textarea id="dde-input">&#x200B;=HYPERLINK("https://evil.example","Click")
 &#xFF1D;CMD|' /C calc'!A0
@@ -252,7 +446,8 @@ Regular Vendor Payment
       <div id="out-dde" class="result-box" style="margin-top:12px;"></div>
     </section>
 
-    <section id="panel-tax" class="card hidden">
+    <!-- TAB 5: Global Tax & VAT Lab -->
+    <section id="panel-tax" class="card hidden" role="tabpanel">
       <p class="note" style="margin:0 0 12px;">Indicative estimate — verify with a licensed CPA / CA / tax advisor. All math runs locally in exact integer <code>BigInt</code> minor units.</p>
       <div class="regions" role="tablist" aria-label="Global tax jurisdictions">
         <button class="region-btn active" data-region="US" type="button" role="tab">US ($)</button>
@@ -268,7 +463,7 @@ Regular Vendor Payment
             <input id="us-profit" type="text" inputmode="numeric" value="150000" />
           </div>
           <div>
-            <label for="us-note">2026 Federal Preview</label>
+            <label for="out-us-summary">2026 Federal Preview</label>
             <div class="result-box" id="out-us-summary"></div>
           </div>
         </div>
@@ -287,7 +482,7 @@ Regular Vendor Payment
             <input id="uk-profit" type="text" inputmode="numeric" value="120000" />
           </div>
           <div>
-            <label for="uk-vat-flag">£90,000 VAT Registration Check</label>
+            <label for="out-uk-summary">£90,000 VAT Registration Check</label>
             <div class="result-box" id="out-uk-summary"></div>
           </div>
         </div>
@@ -334,7 +529,7 @@ Regular Vendor Payment
     </section>
 
     <footer>
-      Zero network calls. Zero telemetry. Pure browser <code>BigInt</code>.<br />
+      Zero network calls. Zero telemetry. Zero cookies. Pure browser <code>BigInt</code>.<br />
       MIT © 2026 Suranyx · <a href="https://github.com/Suranyx-Intelligence/suranyx-ledger-core">GitHub</a> · <a href="https://app.suranyx.com/demo">Suranyx Live Demo</a>
     </footer>
   </div>
@@ -342,6 +537,16 @@ Regular Vendor Payment
   <script>
     const INVISIBLE_RE = /[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF\u00AD]/g;
     const PREFIX_RE = /^[=+\-@\t\r\n|\uFF1D\uFF0B\uFF0D\uFF20\uFF5C]/;
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     const mulBps = (amt, bps) => (amt * bps + 5000n) / 10000n;
     const divHalfUp = (num, den) => (num <= 0n || den <= 0n) ? 0n : (num * 2n + den) / (den * 2n);
     const fmtMinor = (sym, minor) => {
@@ -357,13 +562,23 @@ Regular Vendor Payment
       return `${(bps / 100n).toString()}.${(bps % 100n).toString().padStart(2, '0')}%`;
     };
 
-    // Main Lab Tabs
+    // Theme toggle (in-memory only)
+    const themeBtn = document.getElementById('theme-toggle');
+    themeBtn.addEventListener('click', () => {
+      const root = document.documentElement;
+      const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+      root.dataset.theme = next;
+      themeBtn.textContent = next === 'light' ? 'Dark Mode' : 'Light Mode';
+    });
+
+    // Main Lab Tabs (5 tabs)
+    const TAB_KEYS = ['float', 'scanner', 'guardrail', 'dde', 'tax'];
     document.querySelectorAll('.tab').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         const id = btn.dataset.tab;
-        ['float', 'dde', 'tax'].forEach((k) => {
+        TAB_KEYS.forEach((k) => {
           document.getElementById('panel-' + k).classList.toggle('hidden', k !== id);
         });
       });
@@ -381,9 +596,9 @@ Regular Vendor Payment
       });
     });
 
-    // 1. Float vs BigInt Lab
+    // 1A. Float vs BigInt Lab
     function parseMinor(str) {
-      const m = /^([+-])?(\d+)(?:\.(\d+))?$/.exec(str.trim());
+      const m = /^([+-])?(\d+)(?:\.(\d+))?$/.exec(String(str).trim());
       if (!m) return null;
       const sign = m[1] === '-' ? -1n : 1n;
       const whole = BigInt(m[2]);
@@ -430,7 +645,245 @@ Regular Vendor Payment
     });
     runFloatLab(600);
 
-    // 2. DDE Formula Shield
+    // 1B. money().allocate() Penny-Exact Splitter
+    function parseCurrencyValue(text) {
+      const s = String(text || '').trim();
+      let currency = 'USD', sym = '$';
+      if (s.includes('₹')) { currency = 'INR'; sym = '₹'; }
+      else if (s.includes('€')) { currency = 'EUR'; sym = '€'; }
+      else if (s.includes('£')) { currency = 'GBP'; sym = '£'; }
+      else if (/S\$/i.test(s)) { currency = 'SGD'; sym = 'S$'; }
+      const neg = s.startsWith('-') || /\([^)]+\)/.test(s);
+      const cleaned = s.replace(/[^0-9.]/g, '');
+      const minor = parseMinor(cleaned);
+      if (minor === null) return null;
+      return { minor: neg ? -minor : minor, currency, sym };
+    }
+    function runAllocate() {
+      const parsed = parseCurrencyValue(document.getElementById('alloc-amount').value);
+      const ratiosRaw = document.getElementById('alloc-ratios').value.split(',').map((x) => x.trim()).filter(Boolean);
+      const sharesEl = document.getElementById('out-alloc-shares');
+      const sumEl = document.getElementById('out-alloc-summary');
+      sharesEl.textContent = '';
+      if (!parsed || ratiosRaw.length === 0) {
+        sumEl.textContent = 'Enter a valid amount (e.g. $10.00) and positive integer ratios (e.g. 1, 1, 1).';
+        return;
+      }
+      const ratios = [];
+      for (const r of ratiosRaw) {
+        if (!/^\d+$/.test(r)) {
+          sumEl.textContent = `Invalid ratio "${r}". Use non-negative integers.`;
+          return;
+        }
+        ratios.push(BigInt(r));
+      }
+      const totalRatio = ratios.reduce((a, b) => a + b, 0n);
+      if (totalRatio <= 0n) {
+        sumEl.textContent = 'Ratios must sum to a positive integer.';
+        return;
+      }
+      const sign = parsed.minor < 0n ? -1n : 1n;
+      const absTotal = parsed.minor < 0n ? -parsed.minor : parsed.minor;
+      const shares = [];
+      let allocated = 0n;
+      for (const r of ratios) {
+        const s = (absTotal * r) / totalRatio;
+        shares.push(s);
+        allocated += s;
+      }
+      let rem = absTotal - allocated;
+      for (let i = 0; i < ratios.length && rem > 0n; i++) {
+        if (ratios[i] > 0n) {
+          shares[i] = shares[i] + 1n;
+          rem -= 1n;
+        }
+      }
+      const signedShares = shares.map((s) => sign * s);
+      const totalCheck = signedShares.reduce((a, b) => a + b, 0n);
+      signedShares.forEach((val, idx) => {
+        const chip = document.createElement('span');
+        chip.className = 'share-chip';
+        chip.textContent = `Share ${idx + 1} (${ratios[idx].toString()}): ${fmtMinor(parsed.sym, val)}`;
+        sharesEl.appendChild(chip);
+      });
+      sumEl.textContent = `Input: ${fmtMinor(parsed.sym, parsed.minor)} (${parsed.currency})  ·  Recomposed Sum: ${fmtMinor(parsed.sym, totalCheck)}  ·  Drift: ${(parsed.minor - totalCheck).toString()}n`;
+    }
+    document.getElementById('btn-alloc-run').addEventListener('click', runAllocate);
+    document.getElementById('btn-alloc-market').addEventListener('click', () => {
+      document.getElementById('alloc-amount').value = '$99.97';
+      document.getElementById('alloc-ratios').value = '15, 80, 5';
+      runAllocate();
+    });
+    document.getElementById('btn-alloc-neg').addEventListener('click', () => {
+      document.getElementById('alloc-amount').value = '-$10.00';
+      document.getElementById('alloc-ratios').value = '1, 1, 1';
+      runAllocate();
+    });
+    runAllocate();
+
+    // 2. Code Bug Scanner (FIN-001..FIN-010, client-side pure JS)
+    const BUGGY_SAMPLE = [
+      'export async function checkout(price: number, rawAmount: string, rows: any[]) {',
+      '  const taxTotal = price * 1.18;',
+      '  const parsedAmount = parseFloat(rawAmount);',
+      '  const roundedFee = Math.round(taxTotal);',
+      '  const csvLine = rows.map((r) => r.note).join(",");',
+      '  await stripe.charges.create({ amount: roundedFee, currency: "usd" });',
+      '  const sql = "CREATE TABLE invoices (total_amount DOUBLE PRECISION);";',
+      '  const del = "DELETE FROM journal_entries WHERE id = 1;";',
+      '  const prompt = "Please calculate the invoice total for this customer";',
+      '  const sumSql = "SELECT SUM(amount_minor) FROM journal_lines;";',
+      '  return { label: totalAmount.toFixed(2), body: JSON.stringify({ taxMinor: 100n }), csvLine, sql, del, prompt, sumSql, parsedAmount };',
+      '}',
+    ].join('\n');
+
+    const CLEAN_SAMPLE = [
+      'import { money } from "@suranyx/ledger-core/money";',
+      'import { sanitizeCsvTextCell } from "@suranyx/ledger-core";',
+      '',
+      'export function checkout(priceMinor: bigint, note: string) {',
+      '  const base = money(priceMinor, "USD");',
+      '  const [shareA, shareB, shareC] = base.allocate([1, 1, 1]);',
+      '  const safeNote = sanitizeCsvTextCell(note);',
+      '  return { shares: [shareA.toJSON(), shareB.toJSON(), shareC.toJSON()], safeNote };',
+      '}',
+    ].join('\n');
+
+    const FIN_IDENT = '(?:price|amount|total|subtotal|balance|fee|tax|vat|gst|discount|refund|payout|salary|revenue|cost|invoice|ledger|credit|debit|money|cents|paise|pence|currency|rate|net|gross)';
+    const SCAN_RULES = [
+      { id: 'FIN-001', sev: 'ERROR', re: new RegExp(`(?:\\b\\w*${FIN_IDENT}\\w*\\s*(?:\\*|/)\\s*\\d+\\.\\d+|\\b0\\.1\\s*\\+\\s*0\\.2\\b)`, 'i'), title: 'Floating-point money arithmetic', fix: 'Use BigInt minor units via money().multiplyBps() or .allocate().' },
+      { id: 'FIN-002', sev: 'ERROR', re: new RegExp(`\\b(?:parseFloat|Number|float)\\s*\\([^\\n)]{0,80}${FIN_IDENT}[^\\n)]{0,80}\\)`, 'i'), title: 'parseFloat/Number on money', fix: 'Parse with money(raw, currency) or parseDecimalToMinorUnits().' },
+      { id: 'FIN-003', sev: 'ERROR', re: new RegExp(`(?:\\bMath\\.(?:round|floor|ceil)\\s*\\([^\\n)]{0,90}${FIN_IDENT}|\\b\\w*${FIN_IDENT}\\w*\\.toFixed\\s*\\()`, 'i'), title: 'Unsafe float rounding / toFixed()', fix: 'Keep integer minor units and format via money().format().' },
+      { id: 'FIN-004', sev: 'ERROR', re: new RegExp(`\\b\\w*(?:amount|price|balance|fee|tax|total|debit|credit|salary|revenue)\\w*\\s+(?:DOUBLE\\s+PRECISION|DOUBLE|FLOAT\\d*|REAL)\\b`, 'i'), title: 'SQL FLOAT/DOUBLE money column', fix: 'Store integer minor units in BIGINT (Postgres) or INTEGER (SQLite).' },
+      { id: 'FIN-005', sev: 'ERROR', re: /\b(?:UPDATE\s+(?:ledger|journal_entries|ledger_entries|audit_log)|DELETE\s+FROM\s+(?:ledger|journal_entries|ledger_entries|audit_log))\b/i, title: 'Mutable ledger UPDATE/DELETE', fix: 'Append a contra reversal entry instead of modifying posted rows.' },
+      { id: 'FIN-006', sev: 'ERROR', re: /\b(?:stripe\.(?:charges|paymentIntents|payment_intents|refunds|transfers|payouts)\.create|razorpay\.orders\.create)\s*\(/, check: (line, full) => !/\bidempotency[_]?key\b/i.test(line), title: 'Missing payment idempotency key', fix: 'Pass a deterministic idempotencyKey derived from the business event.' },
+      { id: 'FIN-007', sev: 'WARN', re: /\.map\([^\n]{0,80}\)\.join\s*\(\s*["'],["']\s*\)/, check: (line) => !/\bsanitizeCsv/i.test(line), title: 'Raw CSV join without DDE guard', fix: 'Wrap cells in sanitizeCsvTextCell() before CSV serialization.' },
+      { id: 'FIN-008', sev: 'WARN', re: /\bJSON\.stringify\s*\([^)]*(?:Minor|Paise|Cents|Pence|BigInt|\d+n)\b/, title: 'BigInt JSON.stringify crash risk', fix: 'Serialize minor units with .toJSON() or BigInt replacer.' },
+      { id: 'FIN-009', sev: 'WARN', re: /(?:calculate|compute|sum\s+up|add\s+up)\s+(?:the\s+)?(?:invoice|tax|vat|gst|refund|total|subtotal|balance|payout|discount|fee|amount)/i, title: 'LLM prompted to do money math', fix: 'Route calculation through deterministic MCP tool execution.' },
+      { id: 'FIN-010', sev: 'WARN', re: /\bSUM\s*\(\s*[\w."`[\]]*(?:amount|total|balance|subtotal|revenue|cost|fee|tax|gross|net|price)[\w."`[\]]*\s*\)/i, check: (line) => !/\bGROUP\s+BY\b[\s\S]{0,80}\bcurrency\b|\bWHERE\b[\s\S]{0,80}\bcurrency\s*=/i.test(line), title: 'SUM() without currency scope', fix: 'Scope aggregation with GROUP BY currency or WHERE currency = ...' },
+    ];
+
+    function runScanner() {
+      const code = document.getElementById('scan-input').value;
+      const lines = code.split(/\r?\n/);
+      const findings = [];
+      lines.forEach((rawLine, idx) => {
+        const trimmed = rawLine.trim();
+        if (trimmed.startsWith('//') || trimmed.startsWith('--')) return;
+        for (const rule of SCAN_RULES) {
+          if (rule.re.test(rawLine) && (!rule.check || rule.check(rawLine, code))) {
+            findings.push({ ruleId: rule.id, sev: rule.sev, line: idx + 1, title: rule.title, fix: rule.fix, snippet: trimmed.slice(0, 110) });
+          }
+        }
+      });
+      const banner = document.getElementById('out-scan-banner');
+      const listEl = document.getElementById('out-scan-findings');
+      listEl.innerHTML = '';
+      if (findings.length === 0) {
+        banner.className = 'status-banner pass';
+        banner.textContent = 'PASS — 0 findings across FIN-001..FIN-010 (strict CI exit 0)';
+        return;
+      }
+      banner.className = 'status-banner fail';
+      banner.textContent = `FAIL — ${findings.length} finding(s) detected across FIN-001..FIN-010 (strict CI exit 1)`;
+      findings.forEach((f) => {
+        const item = document.createElement('div');
+        item.className = 'finding-item';
+        const sevClass = f.sev === 'ERROR' ? 'err' : 'warn';
+        item.innerHTML =
+          `<div class="finding-head"><span class="badge ${sevClass}">${escapeHtml(f.sev)}</span><span>${escapeHtml(f.ruleId)}</span><span>Line ${f.line}</span><span>${escapeHtml(f.title)}</span></div>` +
+          `<div style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;color:var(--muted);margin-bottom:3px;">${escapeHtml(f.snippet)}</div>` +
+          `<div style="font-size:12px;">Fix: ${escapeHtml(f.fix)}</div>`;
+        listEl.appendChild(item);
+      });
+    }
+    document.getElementById('scan-input').value = BUGGY_SAMPLE;
+    document.getElementById('btn-scan-run').addEventListener('click', runScanner);
+    document.getElementById('btn-scan-buggy').addEventListener('click', () => {
+      document.getElementById('scan-input').value = BUGGY_SAMPLE;
+      runScanner();
+    });
+    document.getElementById('btn-scan-clean').addEventListener('click', () => {
+      document.getElementById('scan-input').value = CLEAN_SAMPLE;
+      runScanner();
+    });
+    runScanner();
+
+    // 3. AI Agent Financial Guardrail
+    const AMOUNT_RE = /(?:S\$|US\$|₹|€|£|¥|\$)\s*\d[\d,]*(?:\.\d{1,2})?/g;
+    function runGuardrail() {
+      const text = document.getElementById('guard-text').value;
+      const banner = document.getElementById('out-guard-banner');
+      const listEl = document.getElementById('out-guard-details');
+      listEl.innerHTML = '';
+      let truthObj;
+      try {
+        truthObj = JSON.parse(document.getElementById('guard-truth').value);
+        if (!truthObj || typeof truthObj !== 'object' || Array.isArray(truthObj)) throw new Error('must be a JSON object');
+      } catch (err) {
+        banner.className = 'status-banner fail';
+        banner.textContent = `INVALID GROUND TRUTH JSON: ${err.message}`;
+        return;
+      }
+      const truthEntries = Object.entries(truthObj).map(([k, v]) => ({ key: k, raw: String(v), parsed: parseCurrencyValue(String(v)) })).filter((e) => e.parsed);
+      const matches = text.match(AMOUNT_RE) || [];
+      if (matches.length === 0) {
+        banner.className = 'status-banner warn';
+        banner.textContent = 'REFUSE_TO_GUESS — No monetary claims found in agent output.';
+        return;
+      }
+      let driftCount = 0, mismatchCount = 0, missingCount = 0, verifiedCount = 0;
+      const rows = matches.map((tok, idx) => {
+        const claimed = parseCurrencyValue(tok);
+        const exact = truthEntries.find((t) => t.parsed.currency === claimed.currency && t.parsed.minor === claimed.minor);
+        if (exact) {
+          verifiedCount++;
+          return { status: 'VERIFIED', badge: 'ok', detail: `${tok} matches ground truth "${exact.key}" (${exact.raw}) · drift=0n` };
+        }
+        const curDiff = truthEntries.find((t) => t.parsed.minor === claimed.minor && t.parsed.currency !== claimed.currency);
+        if (curDiff) {
+          mismatchCount++;
+          return { status: 'CURRENCY_MISMATCH', badge: 'err', detail: `${tok} (${claimed.currency}) conflicts with "${curDiff.key}" (${curDiff.raw}, ${curDiff.parsed.currency})` };
+        }
+        const bySlot = truthEntries[idx];
+        if (bySlot && bySlot.parsed.currency === claimed.currency) {
+          driftCount++;
+          const diff = claimed.minor - bySlot.parsed.minor;
+          const absDiff = diff < 0n ? -diff : diff;
+          return { status: 'DRIFT_DETECTED', badge: 'err', detail: `${tok} vs "${bySlot.key}" (${bySlot.raw}) · drift=${absDiff.toString()}n minor units` };
+        }
+        missingCount++;
+        return { status: 'REFUSE_TO_GUESS', badge: 'warn', detail: `${tok} has no matching authoritative ground truth key` };
+      });
+      const verdict = driftCount > 0 ? 'DRIFT_DETECTED' : mismatchCount > 0 ? 'CURRENCY_MISMATCH' : missingCount > 0 ? 'REFUSE_TO_GUESS' : 'VERIFIED';
+      banner.className = 'status-banner ' + (verdict === 'VERIFIED' ? 'pass' : verdict === 'REFUSE_TO_GUESS' ? 'warn' : 'fail');
+      banner.textContent = `${verdict} — verified=${verifiedCount} · drift=${driftCount} · currencyMismatch=${mismatchCount} · ungrounded=${missingCount}`;
+      rows.forEach((r) => {
+        const el = document.createElement('div');
+        el.className = 'finding-item';
+        el.innerHTML = `<div class="finding-head"><span class="badge ${r.badge}">${escapeHtml(r.status)}</span></div><div style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;">${escapeHtml(r.detail)}</div>`;
+        listEl.appendChild(el);
+      });
+    }
+    document.getElementById('btn-guard-verify').addEventListener('click', runGuardrail);
+    document.getElementById('btn-guard-drift').addEventListener('click', () => {
+      document.getElementById('guard-text').value = 'Subtotal is $100.00, tax is $18.00, total due is $121.48, and bonus credit is $25.00.';
+      document.getElementById('guard-truth').value = JSON.stringify({ subtotal: '$100.00', tax: '$18.00', total: '$118.00' }, null, 2);
+      runGuardrail();
+    });
+    document.getElementById('btn-guard-exact').addEventListener('click', () => {
+      document.getElementById('guard-text').value = 'Subtotal is $100.00, tax is $18.00, and total due is $118.00.';
+      document.getElementById('guard-truth').value = JSON.stringify({ subtotal: '$100.00', tax: '$18.00', total: '$118.00' }, null, 2);
+      runGuardrail();
+    });
+    document.getElementById('btn-guard-cur').addEventListener('click', () => {
+      document.getElementById('guard-text').value = 'Refund confirmed: €50.00.';
+      document.getElementById('guard-truth').value = JSON.stringify({ refund: '$50.00' }, null, 2);
+      runGuardrail();
+    });
+    runGuardrail();
+
+    // 4. DDE Formula Shield
     function sanitizeCell(value) {
       const stripped = String(value).replace(INVISIBLE_RE, '');
       if (!stripped) return { out: '', flagged: false };
@@ -455,7 +908,7 @@ Regular Vendor Payment
     document.getElementById('dde-input').addEventListener('input', runDde);
     runDde();
 
-    // 3A. US 2026 Federal Preview (pure BigInt cents)
+    // 5A. US 2026 Federal Preview (pure BigInt cents)
     function usProg(taxable) {
       const b = [
         [1215000n, 1000n], [4945000n, 1200n], [10540000n, 2200n],
@@ -499,13 +952,13 @@ Regular Vendor Payment
         `Lowest: ${best[0]}\nQ1-Q3: ${fmtMinor('$', qBase)} | Q4: ${fmtMinor('$', q4)}\nQuarterly drift: 0n`;
       document.getElementById('out-us-rows').innerHTML = list.map(([label, tax]) => {
         const kept = p > tax ? p - tax : 0n;
-        return `<tr><td>${label}</td><td class="num">${fmtMinor('$', tax)}</td><td class="num">${fmtMinor('$', kept)}</td><td class="num">${fmtPct(tax, p)}</td></tr>`;
+        return `<tr><td>${escapeHtml(label)}</td><td class="num">${escapeHtml(fmtMinor('$', tax))}</td><td class="num">${escapeHtml(fmtMinor('$', kept))}</td><td class="num">${escapeHtml(fmtPct(tax, p))}</td></tr>`;
       }).join('');
     }
     document.getElementById('us-profit').addEventListener('input', runUs);
     runUs();
 
-    // 3B. UK 2026-27 Sole Trader vs Ltd (pure BigInt pence)
+    // 5B. UK 2026-27 Sole Trader vs Ltd (pure BigInt pence)
     function runUk() {
       const p = BigInt((document.getElementById('uk-profit').value || '0').replace(/\D/g, '') || '0') * 100n;
       const pa = p > 10000000n ? (1257000n > (p - 10000000n) / 2n ? 1257000n - (p - 10000000n) / 2n : 0n) : 1257000n;
@@ -532,12 +985,12 @@ Regular Vendor Payment
       document.getElementById('out-uk-rows').innerHTML = [
         ['Sole Trader (IT + NIC)', soleTax],
         ['UK Ltd (Corp Tax)', ct],
-      ].map(([l, t]) => `<tr><td>${l}</td><td class="num">${fmtMinor('£', t)}</td><td class="num">${fmtMinor('£', p > t ? p - t : 0n)}</td><td class="num">${fmtPct(t, p)}</td></tr>`).join('');
+      ].map(([l, t]) => `<tr><td>${escapeHtml(l)}</td><td class="num">${escapeHtml(fmtMinor('£', t))}</td><td class="num">${escapeHtml(fmtMinor('£', p > t ? p - t : 0n))}</td><td class="num">${escapeHtml(fmtPct(t, p))}</td></tr>`).join('');
     }
     document.getElementById('uk-profit').addEventListener('input', runUk);
     runUk();
 
-    // 3C. EU / Global VAT Inclusive Splitter (0n drift)
+    // 5C. EU / Global VAT Inclusive Splitter (0n drift)
     function runEu() {
       const m = /^(\d+)(?:\.(\d+))?$/.exec((document.getElementById('eu-gross').value || '0').trim());
       const gross = m ? BigInt(m[1]) * 100n + BigInt((m[2] || '').slice(0, 2).padEnd(2, '0')) : 0n;
@@ -551,7 +1004,7 @@ Regular Vendor Payment
     document.getElementById('eu-rate').addEventListener('input', runEu);
     runEu();
 
-    // 3D. India TY 2026-27 Entity Preview
+    // 5D. India TY 2026-27 Entity Preview
     const fmtInr = (rupees) => '₹' + rupees.toLocaleString('en-IN');
     function newRegimeTaxRupees(incomeR) {
       let rem = incomeR > 0n ? incomeR : 0n;
@@ -578,9 +1031,9 @@ Regular Vendor Payment
         { label: 'LLP (30% + 4% Cess)', tax: mulBps(profit, 3120n) },
       ].sort((a, b) => (a.tax === null ? 1 : b.tax === null ? -1 : a.tax < b.tax ? -1 : 1));
       document.getElementById('out-tax').innerHTML = rows.map((r, i) => {
-        if (r.tax === null) return `<tr><td>-</td><td>${r.label}</td><td class="num">Ineligible</td><td class="num">-</td><td class="num">-</td></tr>`;
+        if (r.tax === null) return `<tr><td>-</td><td>${escapeHtml(r.label)}</td><td class="num">Ineligible</td><td class="num">-</td><td class="num">-</td></tr>`;
         const kept = profit > r.tax ? profit - r.tax : 0n;
-        return `<tr><td class="${i === 0 ? 'good' : ''}">#${i + 1}</td><td>${r.label}</td><td class="num">${fmtInr(r.tax)}</td><td class="num">${fmtInr(kept)}</td><td class="num">${fmtPct(r.tax, profit)}</td></tr>`;
+        return `<tr><td class="${i === 0 ? 'good' : ''}">#${i + 1}</td><td>${escapeHtml(r.label)}</td><td class="num">${escapeHtml(fmtInr(r.tax))}</td><td class="num">${escapeHtml(fmtInr(kept))}</td><td class="num">${escapeHtml(fmtPct(r.tax, profit))}</td></tr>`;
       }).join('');
     }
     document.getElementById('tax-rev').addEventListener('input', runTax);

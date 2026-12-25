@@ -1,10 +1,10 @@
 /**
- * @suranyx/ledger-core/ai — Zero-Dependency Multi-Provider AI Tool Adapters (8 Tools)
+ * @suranyx/ledger-core/ai — Zero-Dependency Multi-Provider AI Tool Adapters (10 Tools)
  *
- * Strictly browser-safe: zero `node:*` imports, zero `Math.*` calls, zero wall-clock reads,
+ * Strictly browser-safe: zero `node:*` imports, zero wall-clock reads,
  * and zero runtime dependencies (works in browsers, Edge, Cloudflare Workers, Deno, Bun, Node).
  *
- * Compiles the canonical 8 deterministic financial tools to:
+ * Compiles the canonical 10 deterministic financial tools to:
  *   - OpenAI Chat Completions / Responses (`toOpenAITools()`)
  *   - Anthropic Claude (`toAnthropicTools()`)
  *   - Google Gemini (`toGeminiTools()`)
@@ -34,6 +34,7 @@ import {
   type LedgerSide,
 } from "../ledger/index.js";
 import { parseCsvRowsLinear } from "../parsers/safeTextParsers.js";
+import { scanFinancialFiles } from "../scan/index.js";
 import {
   TAX_STATUTORY_DISCLAIMER,
   TAX_YEAR_2026_LABEL,
@@ -60,7 +61,8 @@ export type FinancialToolName =
   | "calculate_global_tax_and_vat"
   | "verify_audit_manifest"
   | "verify_agent_financial_output"
-  | "audit_financial_file";
+  | "audit_financial_file"
+  | "scan_financial_code";
 
 export interface FinancialToolSchema {
   readonly name: FinancialToolName;
@@ -341,6 +343,31 @@ export const FINANCIAL_TOOL_SCHEMAS: readonly FinancialToolSchema[] = [
       additionalProperties: false,
     },
   },
+  {
+    name: "scan_financial_code",
+    description:
+      "Statically scan TypeScript, JavaScript, Python, or SQL source code for deterministic financial bugs (FIN-001..FIN-010): IEEE-754 float money math, unsafe float rounding, SQL DOUBLE/REAL money columns, mutable ledger UPDATE/DELETE, missing payment idempotency keys, raw CSV DDE joins, BigInt JSON.stringify crashes, LLM arithmetic prompts, and ungrouped multi-currency SUM().",
+    inputSchema: {
+      type: "object",
+      properties: {
+        source: {
+          type: "string",
+          description: "Raw source code snippet or file contents to scan.",
+        },
+        filePath: {
+          type: "string",
+          description: "Optional virtual filename or relative path (default 'snippet.ts').",
+        },
+        ignoreRules: {
+          type: "array",
+          items: { type: "string" },
+          description: "Optional rule IDs to suppress (e.g. ['FIN-008']).",
+        },
+      },
+      required: ["source"],
+      additionalProperties: false,
+    },
+  },
 ];
 
 const UTF8_ENCODER = new TextEncoder();
@@ -447,7 +474,7 @@ function runBrowserSafeCsvReconcile(args: Record<string, unknown>): unknown {
 }
 
 /**
- * Execute any of the 8 canonical financial tools in pure browser-safe TypeScript.
+ * Execute any of the 10 canonical financial tools in pure browser-safe TypeScript.
  * Optionally inject Node-side handlers (`reconcileThreeWay`, `verifyAuditManifest`).
  */
 export function executeFinancialTool(
@@ -859,6 +886,24 @@ export function executeFinancialTool(
         return { ok: true, data: normalizeBigIntJson(report) };
       }
 
+      case "scan_financial_code": {
+        if (typeof args.source !== "string" || !args.source.trim()) {
+          return { ok: false, error: "Parameter 'source' must be a non-empty string." };
+        }
+        const filePath =
+          typeof args.filePath === "string" && args.filePath.trim()
+            ? args.filePath.trim()
+            : "snippet.ts";
+        const ignoreRules = Array.isArray(args.ignoreRules)
+          ? args.ignoreRules.filter((r): r is string => typeof r === "string" && r.trim().length > 0)
+          : undefined;
+        const report = scanFinancialFiles(
+          [{ filePath, content: args.source }],
+          ignoreRules && ignoreRules.length > 0 ? { ignoreRules } : undefined
+        );
+        return { ok: true, data: report };
+      }
+
       default:
         return { ok: false, error: `Unknown financial tool: ${name}` };
     }
@@ -868,7 +913,7 @@ export function executeFinancialTool(
 }
 
 /**
- * Compile all 8 tools into OpenAI Chat Completions / Responses `tools` format.
+ * Compile all 10 tools into OpenAI Chat Completions / Responses `tools` format.
  */
 export function toOpenAITools() {
   return FINANCIAL_TOOL_SCHEMAS.map((tool) => ({
@@ -882,7 +927,7 @@ export function toOpenAITools() {
 }
 
 /**
- * Compile all 8 tools into Anthropic Claude `tools` format.
+ * Compile all 10 tools into Anthropic Claude `tools` format.
  */
 export function toAnthropicTools() {
   return FINANCIAL_TOOL_SCHEMAS.map((tool) => ({
@@ -893,7 +938,7 @@ export function toAnthropicTools() {
 }
 
 /**
- * Compile all 8 tools into Google Gemini `functionDeclarations` tool format.
+ * Compile all 10 tools into Google Gemini `functionDeclarations` tool format.
  */
 export function toGeminiTools() {
   return [
@@ -908,7 +953,7 @@ export function toGeminiTools() {
 }
 
 /**
- * Compile all 8 tools into a Vercel AI SDK-compatible tool dictionary
+ * Compile all 10 tools into a Vercel AI SDK-compatible tool dictionary
  * with async `execute` handlers backed by pure-BigInt math.
  */
 export function toVercelAITools(overrides?: ExecuteToolOverrides) {

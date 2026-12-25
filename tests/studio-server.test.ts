@@ -1,0 +1,488 @@
+import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  DUPLICATE_AND_DRIFT_SAMPLE,
+  HOSTILE_DDE_SAMPLE,
+  LEDGER_STARTUP_MONTH_ENTRIES,
+  OFX_SAMPLE,
+  STRIPE_CLEAN_SAMPLE,
+  startStudioServer,
+  type StudioServerHandle,
+} from "../src/studio/index.js";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const SCAN_FIXTURES = path.join(ROOT, "examples", "samples", "scan-fixtures");
+
+function rawRequest(opts: {
+  port: number;
+  method?: string;
+  path?: string;
+  headers?: Record<string, string>;
+  body?: string;
+}): Promise<{ status: number; headers: http.IncomingHttpHeaders; body: string }> {
+  return new Promise((resolve, reject) => {
+    const req = http.request(
+      {
+        host: "127.0.0.1",
+        port: opts.port,
+        method: opts.method ?? "GET",
+        path: opts.path ?? "/",
+        headers: opts.headers ?? {},
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (c: Buffer) => chunks.push(c));
+        res.on("end", () => {
+          resolve({
+            status: res.statusCode ?? 0,
+            headers: res.headers,
+            body: Buffer.concat(chunks).toString("utf8"),
+          });
+        });
+      }
+    );
+    req.on("error", reject);
+    if (opts.body !== undefined) req.write(opts.body);
+    req.end();
+  });
+}
+
+describe("Suranyx Ledger Studio local HTTP workbench (@suranyx/ledger-core/studio)", () => {
+  let studio: StudioServerHandle;
+
+  beforeAll(async () => {
+    studio = await startStudioServer({
+      port: 0,
+      host: "127.0.0.1",
+      workspaceDir: SCAN_FIXTURES,
+    });
+  });
+
+  afterAll(async () => {
+    await studio.close();
+  });
+
+  async function postJson(endpoint: string, payload: unknown) {
+    const res = await fetch(`${studio.url}${endpoint}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return { status: res.status, json: (await res.json()) as Record<string, unknown> };
+  }
+
+  it("refuses binding to non-loopback host 0.0.0.0", async () => {
+    await expect(startStudioServer({ host: "0.0.0.0", port: 0 })).rejects.toThrow(/non-loopback/);
+  });
+
+  it("serves GET / with strict CSP, security headers, inline SVG favicon & zero external CDNs", async () => {
+    const res = await fetch(`${studio.url}/`);
+    expect(res.status).toBe(200);
+    const csp = res.headers.get("content-security-policy") ?? "";
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(res.headers.get("x-frame-options")).toBe("DENY");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    const html = await res.text();
+    expect(html).toContain("data:image/svg+xml");
+    expect(html).toContain("Suranyx Ledger Studio");
+    expect(html).not.toMatch(/<(?:script|link)[^>]+(?:src|href)=["']https?:\/\//i);
+    expect(html).not.toContain("localStorage");
+  });
+
+  it("serves GET /api/health without leaking absolute host path or telemetry", async () => {
+    const res = await fetch(`${studio.url}/api/health`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(body.status).toBe("ok");
+    expect(body.version).toBe("0.3.0");
+    expect(body.mode).toBe("local-only");
+    expect(body.telemetry).toBe(false);
+    expect(body.workspaceDirName).toBe("scan-fixtures");
+    expect(JSON.stringify(body)).not.toContain(path.sep + "scan-fixtures");
+  });
+
+  it("serves GET /api/fixtures with all synthetic demo payloads", async () => {
+    const res = await fetch(`${studio.url}/api/fixtures`);
+    expect(res.status).toBe(200);
+    const fx = (await res.json()) as {
+      statementSamples: Record<string, unknown>;
+      ledgerEntries: unknown[];
+      guardrailSample: unknown;
+    };
+    expect(Object.keys(fx.statementSamples)).toEqual([
+      "stripeClean",
+      "duplicateAndDrift",
+      "hostileDde",
+      "ofxBank",
+    ]);
+    expect(fx.ledgerEntries.length).toBe(5);
+    expect(fx.guardrailSample).toBeDefined();
+  });
+
+  it("POST /api/check passes clean Stripe CSV and returns text + markdown", async () => {
+    const { status, json } = await postJson("/api/check", {
+      content: STRIPE_CLEAN_SAMPLE,
+      filenameHint: "stripe-balance-usd.csv",
+    });
+    expect(status).toBe(200);
+    const report = json.report as { passedStrict: boolean; detectedFormat: string; totalDriftMinor: string };
+    expect(report.passedStrict).toBe(true);
+    expect(report.detectedFormat).toBe("stripe-balance");
+    expect(report.totalDriftMinor).toBe("0");
+    expect(String(json.markdown)).toContain("### PASS");
+    expect(String(json.text)).toContain("PASS");
+  });
+
+  it("POST /api/check flags duplicate+drift CSV", async () => {
+    const { status, json } = await postJson("/api/check", {
+      content: DUPLICATE_AND_DRIFT_SAMPLE,
+      filenameHint: "duplicate-and-drift.csv",
+    });
+    expect(status).toBe(200);
+    const report = json.report as { passedStrict: boolean; duplicateCharges: unknown[]; totalDriftMinor: string };
+    expect(report.passedStrict).toBe(false);
+    expect(report.duplicateCharges.length).toBe(1);
+    expect(report.totalDriftMinor).toBe("5");
+  });
+
+  it("POST /api/check flags hostile DDE CSV", async () => {
+    const { status, json } = await postJson("/api/check", {
+      content: HOSTILE_DDE_SAMPLE,
+      filenameHint: "hostile-dde.csv",
+    });
+    expect(status).toBe(200);
+    const report = json.report as { passedStrict: boolean; securityScan: { ddeThreats: unknown[] } };
+    expect(report.passedStrict).toBe(false);
+    expect(report.securityScan.ddeThreats.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("POST /api/check passes OFX 1.x bank statement", async () => {
+    const { status, json } = await postJson("/api/check", {
+      content: OFX_SAMPLE,
+      filenameHint: "bank.ofx",
+    });
+    expect(status).toBe(200);
+    const report = json.report as { passedStrict: boolean; detectedFormat: string; maskedAccountId: string };
+    expect(report.passedStrict).toBe(true);
+    expect(report.detectedFormat).toBe("ofx-qfx");
+    expect(report.maskedAccountId).toBe("****9876");
+  });
+
+  it("POST /api/scan detects FIN rules and emits valid SARIF 2.1.0", async () => {
+    const { status, json } = await postJson("/api/scan", {
+      files: [{ filePath: "bad.ts", content: "const tax = price * 1.18;" }],
+    });
+    expect(status).toBe(200);
+    const report = json.report as { errorCount: number; byRule: Record<string, number> };
+    expect(report.errorCount).toBe(1);
+    expect(report.byRule["FIN-001"]).toBe(1);
+    const sarif = JSON.parse(String(json.sarif)) as { version: string; runs: Array<{ tool: { driver: { rules: unknown[] } } }> };
+    expect(sarif.version).toBe("2.1.0");
+    expect(sarif.runs[0]!.tool.driver.rules.length).toBe(10);
+  });
+
+  it("POST /api/scan-workspace scans workspaceDir cleanly", async () => {
+    const { status, json } = await postJson("/api/scan-workspace", {});
+    expect(status).toBe(200);
+    const report = json.report as { filesScanned: number; errorCount: number };
+    expect(report.filesScanned).toBe(3);
+    expect(report.errorCount).toBeGreaterThanOrEqual(5);
+  });
+
+  it("POST /api/ledger/evaluate verifies clean 5-entry chain and balanced statements", async () => {
+    const { status, json } = await postJson("/api/ledger/evaluate", {
+      currency: "USD",
+      entries: LEDGER_STARTUP_MONTH_ENTRIES,
+    });
+    expect(status).toBe(200);
+    const chain = json.chain as { valid: boolean; checkedCount: number };
+    const bs = json.balanceSheet as { balanced: boolean; driftMinor: string };
+    const tb = json.trialBalance as { balanced: boolean; driftMinor: string };
+    expect(chain.valid).toBe(true);
+    expect(chain.checkedCount).toBe(5);
+    expect(tb.balanced).toBe(true);
+    expect(tb.driftMinor).toBe("0");
+    expect(bs.balanced).toBe(true);
+    expect(bs.driftMinor).toBe("0");
+  });
+
+  it("POST /api/ledger/evaluate detects simulated 1-cent tamper at brokenAtIndex=1", async () => {
+    const { status, json } = await postJson("/api/ledger/evaluate", {
+      currency: "USD",
+      entries: LEDGER_STARTUP_MONTH_ENTRIES,
+      tamperEntryIndex: 1,
+      tamperDeltaMinor: "1",
+    });
+    expect(status).toBe(200);
+    const chain = json.chain as { valid: boolean; brokenAtSeq: number; brokenAtIndex: number };
+    expect(chain.valid).toBe(false);
+    expect(chain.brokenAtSeq).toBe(2);
+    expect(chain.brokenAtIndex).toBe(1);
+  });
+
+  it("POST /api/guardrail catches DRIFT_DETECTED and REFUSE_TO_GUESS", async () => {
+    const drift = await postJson("/api/guardrail", {
+      agentText: "Total due is $118.01.",
+      groundTruthFacts: { total: "$118.00" },
+    });
+    expect(drift.status).toBe(200);
+    expect(drift.json.verdict).toBe("DRIFT_DETECTED");
+
+    const refuse = await postJson("/api/guardrail", {
+      claims: [{ label: "unverified_bonus", claimed: "$500.00" }],
+    });
+    expect(refuse.status).toBe(200);
+    expect(refuse.json.verdict).toBe("REFUSE_TO_GUESS");
+  });
+
+  it.each(["US", "UK", "EU_GLOBAL", "IN"] as const)(
+    "POST /api/tax computes %s and penny-exact allocate([$10.00] -> [1,1,1])",
+    async (jurisdiction) => {
+      const { status, json } = await postJson("/api/tax", {
+        jurisdiction,
+        profit: "150000",
+        allocateAmount: "$10.00",
+        allocateRatios: [1, 1, 1],
+      });
+      expect(status).toBe(200);
+      expect((json.tax as { jurisdiction: string }).jurisdiction).toBe(jurisdiction);
+      expect((json.allocation as { parts: string[] }).parts).toEqual(["$3.34", "$3.33", "$3.33"]);
+    }
+  );
+
+  it("SECURITY: blocks DNS-rebinding Host header with 403", async () => {
+    const res = await rawRequest({
+      port: studio.port,
+      path: "/api/health",
+      headers: { Host: "evil.test" },
+    });
+    expect(res.status).toBe(403);
+  });
+
+  it("SECURITY: blocks cross-origin POST with 403", async () => {
+    const res = await rawRequest({
+      port: studio.port,
+      method: "POST",
+      path: "/api/check",
+      headers: {
+        Host: `127.0.0.1:${studio.port}`,
+        Origin: "https://evil.test",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ content: STRIPE_CLEAN_SAMPLE }),
+    });
+    expect(res.status).toBe(403);
+  });
+
+  it("SECURITY: allows matching loopback Origin header on POST", async () => {
+    const res = await rawRequest({
+      port: studio.port,
+      method: "POST",
+      path: "/api/check",
+      headers: {
+        Host: `127.0.0.1:${studio.port}`,
+        Origin: `http://127.0.0.1:${studio.port}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ content: STRIPE_CLEAN_SAMPLE }),
+    });
+    expect(res.status).toBe(200);
+  });
+
+  it("SECURITY: blocks path traversal and dotfiles in /api/scan-workspace with 403", async () => {
+    const trav = await postJson("/api/scan-workspace", { subPath: "../../.." });
+    expect(trav.status).toBe(403);
+
+    const envRes = await postJson("/api/scan-workspace", { subPath: ".env" });
+    expect(envRes.status).toBe(403);
+  });
+
+  it("SECURITY: requires Content-Type application/json on POST /api/* (415)", async () => {
+    const res = await rawRequest({
+      port: studio.port,
+      method: "POST",
+      path: "/api/check",
+      headers: {
+        Host: `127.0.0.1:${studio.port}`,
+        "Content-Type": "text/plain",
+      },
+      body: "hello",
+    });
+    expect(res.status).toBe(415);
+  });
+
+  it("SECURITY: caps request body size at 5 MB (413)", async () => {
+    const huge = "x".repeat(5 * 1024 * 1024 + 128);
+    const res = await rawRequest({
+      port: studio.port,
+      method: "POST",
+      path: "/api/check",
+      headers: {
+        Host: `127.0.0.1:${studio.port}`,
+        "Content-Type": "application/json",
+      },
+      body: huge,
+    });
+    expect(res.status).toBe(413);
+  });
+
+  it("SECURITY: returns 400 on malformed JSON and missing required fields", async () => {
+    const badJson = await rawRequest({
+      port: studio.port,
+      method: "POST",
+      path: "/api/check",
+      headers: {
+        Host: `127.0.0.1:${studio.port}`,
+        "Content-Type": "application/json",
+      },
+      body: "{broken",
+    });
+    expect(badJson.status).toBe(400);
+
+    expect((await postJson("/api/check", {})).status).toBe(400);
+    expect((await postJson("/api/scan", {})).status).toBe(400);
+    expect((await postJson("/api/ledger/evaluate", {})).status).toBe(400);
+    expect((await postJson("/api/tax", { jurisdiction: "MARS" })).status).toBe(400);
+  });
+
+  it("returns 404 on unknown API route", async () => {
+    const res = await fetch(`${studio.url}/api/does-not-exist`);
+    expect(res.status).toBe(404);
+  });
+
+  it("SECURITY: never echoes executable raw HTML for XSS payloads in CSV", async () => {
+    const xssCsv = 'Date,Note,Amount,Currency\n2026-12-01,"<img src=x onerror=alert(1)>",10.00,USD';
+    const { status, json } = await postJson("/api/check", {
+      content: xssCsv,
+      filenameHint: "xss.csv",
+    });
+    expect(status).toBe(200);
+    expect(String(json.markdown)).not.toContain("<script>");
+    const rawHtmlCheck = await fetch(`${studio.url}/`);
+    expect(await rawHtmlCheck.text()).not.toContain("<img src=x onerror=alert(1)>");
+  });
+
+  it("returns 400 for out-of-bounds tamperEntryIndex", async () => {
+    const res = await postJson("/api/ledger/evaluate", {
+      currency: "USD",
+      entries: LEDGER_STARTUP_MONTH_ENTRIES,
+      tamperEntryIndex: 99,
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it("handles CLI studio invalid port cleanly with exit 1", async () => {
+    const { spawnSync } = await import("node:child_process");
+    const bad = spawnSync(
+      process.execPath,
+      [path.join(ROOT, "dist", "cli.js"), "studio", "--port", "99999", "--no-open"],
+      { encoding: "utf8", timeout: 10_000 }
+    );
+    expect(bad.status).toBe(1);
+    expect(bad.stderr).toContain("Invalid port");
+  });
+
+  it("handles CLI studio missing dir cleanly with exit 1", async () => {
+    const { spawnSync } = await import("node:child_process");
+    const bad = spawnSync(
+      process.execPath,
+      [path.join(ROOT, "dist", "cli.js"), "studio", "does-not-exist-dir", "--no-open"],
+      { encoding: "utf8", timeout: 10_000 }
+    );
+    expect(bad.status).toBe(1);
+    expect(bad.stderr).toContain("Workspace directory not found");
+  });
+
+  it("supports localhost Host header alongside 127.0.0.1", async () => {
+    const res = await rawRequest({
+      port: studio.port,
+      path: "/api/health",
+      headers: { Host: `localhost:${studio.port}` },
+    });
+    expect(res.status).toBe(200);
+  });
+
+  it("CLI --help features studio [dir] at the top", async () => {
+    const { spawnSync } = await import("node:child_process");
+    const res = spawnSync(process.execPath, [path.join(ROOT, "dist", "cli.js")], {
+      encoding: "utf8",
+      timeout: 10_000,
+    });
+    expect(res.status).toBe(0);
+    expect(res.stdout).toContain("suranyx-ledger studio [dir]");
+  });
+
+  it("allows empty POST body on /api/scan-workspace", async () => {
+    const res = await rawRequest({
+      port: studio.port,
+      method: "POST",
+      path: "/api/scan-workspace",
+      headers: {
+        Host: `127.0.0.1:${studio.port}`,
+        "Content-Type": "application/json",
+      },
+      body: "",
+    });
+    expect(res.status).toBe(200);
+  });
+
+  it("serializes BigInt values cleanly via serializeBigIntJson", async () => {
+    const { serializeBigIntJson } = await import("../src/studio/index.js");
+    expect(JSON.parse(serializeBigIntJson({ amt: 999999999999999999n }))).toEqual({
+      amt: "999999999999999999",
+    });
+  });
+
+  it("rejects imbalanced ledger posting with 400", async () => {
+    const res = await postJson("/api/ledger/evaluate", {
+      currency: "USD",
+      entries: [
+        {
+          idempotencyKey: "bad-1",
+          postedAtIso: "2026-12-01T00:00:00Z",
+          description: "Imbalanced",
+          lines: [
+            { accountCode: "1000", accountType: "ASSET", side: "DEBIT", amountMinor: "101", currency: "USD" },
+            { accountCode: "4000", accountType: "REVENUE", side: "CREDIT", amountMinor: "100", currency: "USD" },
+          ],
+        },
+      ],
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it("scanWorkspaceDirectory skips dotfiles, .env*, and blocks absolute subPath", async () => {
+    const fs = await import("node:fs");
+    const os = await import("node:os");
+    const { scanWorkspaceDirectory } = await import("../src/studio/index.js");
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "srx-studio-ws-"));
+    try {
+      fs.writeFileSync(path.join(tmp, ".env.local"), "const price = amount * 1.18;", "utf8");
+      fs.writeFileSync(path.join(tmp, ".hidden.ts"), "const price = amount * 1.18;", "utf8");
+      fs.writeFileSync(path.join(tmp, "ok.ts"), "export const totalMinor = 100n;", "utf8");
+      const rep = scanWorkspaceDirectory(tmp);
+      expect(rep.filesScanned).toBe(1);
+      expect(rep.totalFindings).toBe(0);
+      expect(() => scanWorkspaceDirectory(tmp, { subPath: tmp })).toThrow(/escapes workspace/);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("SECURITY: rejects non-object JSON arrays on POST endpoints with 400", async () => {
+    const res = await rawRequest({
+      port: studio.port,
+      method: "POST",
+      path: "/api/check",
+      headers: {
+        Host: `127.0.0.1:${studio.port}`,
+        "Content-Type": "application/json",
+      },
+      body: "[1,2,3]",
+    });
+    expect(res.status).toBe(400);
+  });
+});

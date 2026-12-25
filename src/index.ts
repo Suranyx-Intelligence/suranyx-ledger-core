@@ -8,7 +8,7 @@
  * For browser/edge apps wanting zero `node:*` imports, import `@suranyx/ledger-core/tax`.
  */
 
-export const LEDGER_CORE_VERSION = "0.2.0";
+export const LEDGER_CORE_VERSION = "0.3.0";
 
 export * from "./cfir/moneyMinor.js";
 export * from "./cfir/types.js";
@@ -68,6 +68,9 @@ export * from "./ai/index.js";
 
 // Browser-Safe Universal Zero-Config Financial File Auditor & OFX/QFX Parser
 export * from "./check/index.js";
+
+// Browser-Safe Deterministic Financial Code Bug Scanner (FIN-001..FIN-010, SARIF 2.1.0)
+export * from "./scan/index.js";
 
 // Browser-Safe Pure-BigInt Global 7-Currency & 4-Jurisdiction Tax Engine
 // (CurrencyMismatchError already re-exported from ./cfir/moneyMinor.js — avoids TS2308)

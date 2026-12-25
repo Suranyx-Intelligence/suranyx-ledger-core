@@ -36,6 +36,28 @@ jobs:
             console.log(`Parity verified: ${srv.name}@${srv.version} (${pkg.name})`);
           '
 
+      - name: Verify npm package version and mcpName are live
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const encoded = encodeURIComponent(pkg.name);
+            const url = `https://registry.npmjs.org/${encoded}`;
+            const res = await fetch(url);
+            if (!res.ok) {
+              throw new Error(`npm lookup failed (${res.status}) for ${url}. Publish ${pkg.name}@${pkg.version} to npm first.`);
+            }
+            const data = await res.json();
+            const ver = data.versions?.[pkg.version];
+            if (!ver) {
+              throw new Error(`${pkg.name}@${pkg.version} is not live on npm yet (latest=${data["dist-tags"]?.latest ?? "none"}). Publish to npm before running publish-mcp.yml.`);
+            }
+            if (ver.mcpName !== pkg.mcpName) {
+              throw new Error(`npm mcpName mismatch on ${pkg.name}@${pkg.version}: expected "${pkg.mcpName}", got "${ver.mcpName ?? ""}".`);
+            }
+            console.log(`npm live parity confirmed: ${pkg.name}@${pkg.version} (mcpName=${ver.mcpName})`);
+          '
+
       - name: Install Cosign for Sigstore verification
         uses: sigstore/cosign-installer@v3
 

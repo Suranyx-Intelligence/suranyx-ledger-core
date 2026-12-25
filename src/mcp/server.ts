@@ -61,7 +61,7 @@ import {
 
 export const MCP_PROTOCOL_VERSION = "2024-11-05";
 export const MCP_SERVER_NAME = "@suranyx/ledger-core";
-export const MCP_SERVER_VERSION = "0.2.0";
+export const MCP_SERVER_VERSION = "0.3.0";
 const MAX_MCP_LINE_BYTES = 16 * 1024 * 1024;
 const MAX_RETURNED_FINDINGS = 200;
 
@@ -291,6 +291,7 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
   },
   FINANCIAL_TOOL_SCHEMAS.find((t) => t.name === "verify_agent_financial_output")!,
   FINANCIAL_TOOL_SCHEMAS.find((t) => t.name === "audit_financial_file")!,
+  FINANCIAL_TOOL_SCHEMAS.find((t) => t.name === "scan_financial_code")!,
 ];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -890,6 +891,14 @@ export function handleMcpMessage(message: unknown): JsonRpcResponse | null {
               jsonrpc: "2.0",
               id,
               result: out.ok ? callToolText(out.data) : callToolError(out.error ?? "File audit failed"),
+            };
+          }
+          case "scan_financial_code": {
+            const out = executeFinancialTool("scan_financial_code", args);
+            return {
+              jsonrpc: "2.0",
+              id,
+              result: out.ok ? callToolText(out.data) : callToolError(out.error ?? "Code scan failed"),
             };
           }
           default:

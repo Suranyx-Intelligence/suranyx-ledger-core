@@ -68,17 +68,23 @@ for (const abs of files) {
     rel === "ARCHITECTURE.md" ||
     rel === "CONTRIBUTING.md" ||
     rel === "CHANGELOG.md" ||
+    rel === "BENCHMARKS.md" ||
     rel === "SECURITY.md" ||
     rel === "CODE_OF_CONDUCT.md" ||
     rel === "ROADMAP.md" ||
+    rel === "action.yml" ||
     rel === "server.json" ||
     rel === "glama.json" ||
+    rel === "scripts/run-benchmarks.mjs" ||
     rel === "src/cli.ts" ||
     rel === "src/mcp/server.ts" ||
     rel === "docs/playground/index.html" ||
     rel.startsWith("assets/") ||
     rel.startsWith("examples/") ||
+    rel.startsWith("recipes/") ||
     rel.startsWith("skills/") ||
+    rel.startsWith("src/studio/") ||
+    rel === "src/initAgent.ts" ||
     rel.startsWith(".github/")
   ) {
     if (STALE_BETA_RE.test(text)) {
@@ -86,7 +92,13 @@ for (const abs of files) {
       errors.push(`STALE_BETA_COPY match in ${rel}`);
     }
   }
+  if (rel.startsWith("src/studio/") || rel === "src/initAgent.ts") {
+    const stripped = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+    if (/\bMath\./.test(stripped)) errors.push(`Math.* call inside ${rel}`);
+    if (/\blocalStorage\b/.test(stripped)) errors.push(`localStorage access inside ${rel}`);
+  }
   if (
+    rel.startsWith("src/scan/") ||
     rel.startsWith("src/money/") ||
     rel.startsWith("src/ledger/") ||
     rel.startsWith("src/ai/") ||
@@ -218,6 +230,12 @@ const EXPECTED_SKILLS = [
   "double-entry-ledger-architecture",
   "ai-agent-financial-guardrails",
   "financial-csv-dde-security",
+  "stripe-billing-and-idempotency",
+  "multi-currency-fx-and-treasury",
+  "global-tax-vat-and-gst-engine",
+  "immutable-financial-sql-schema",
+  "financial-code-review-and-ci-gates",
+  "payment-reconciliation-and-ofx-parsing",
 ];
 const skillErrors = [];
 for (const slug of EXPECTED_SKILLS) {
@@ -258,5 +276,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `ALL_LEAK_CHECKS_PASS (scanned ${files.length} files, dependencies={}, src/money + src/ledger + src/ai + src/check + src/global + src/tax browser-safe=true, BETA_COPY_HITS=${betaCopyHits}, CLI_SHEBANG_LF_OK=${cliShebangLfOk}, REPO_REMOTE_OK=${repoRemoteOk}, MCP_REGISTRY_META_OK=${mcpRegistryMetaOk}, SKILLS_SPEC_OK=${skillsSpecOk})`
+  `ALL_LEAK_CHECKS_PASS (scanned ${files.length} files, dependencies={}, src/scan + src/money + src/ledger + src/ai + src/check + src/global + src/tax browser-safe=true, src/studio + src/initAgent.ts clean=true, BETA_COPY_HITS=${betaCopyHits}, CLI_SHEBANG_LF_OK=${cliShebangLfOk}, REPO_REMOTE_OK=${repoRemoteOk}, MCP_REGISTRY_META_OK=${mcpRegistryMetaOk}, SKILLS_SPEC_OK=${skillsSpecOk} (${EXPECTED_SKILLS.length}/${EXPECTED_SKILLS.length}))`
 );

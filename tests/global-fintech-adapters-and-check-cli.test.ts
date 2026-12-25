@@ -333,12 +333,15 @@ describe("Global fintech & OFX/QFX browser-safe auditor (@suranyx/ledger-core/ch
     expect(dirArg.stderr).toContain("not a directory");
   });
 
-  it("CLI --help features check as the first command", () => {
+  it("CLI --help features init-agent, studio, scan, and check as the top commands", () => {
     const res = runCli([]);
     expect(res.status).toBe(0);
     const lines = res.stdout.split(/\r?\n/);
     const cmdIdx = lines.findIndex((l) => l.trim() === "Commands:");
-    expect(lines[cmdIdx + 1]).toContain("suranyx-ledger check <file>");
+    expect(lines[cmdIdx + 1]).toContain("suranyx-ledger init-agent");
+    expect(lines[cmdIdx + 2]).toContain("suranyx-ledger studio [dir]");
+    expect(lines[cmdIdx + 3]).toContain("suranyx-ledger scan [path]");
+    expect(lines[cmdIdx + 4]).toContain("suranyx-ledger check <file>");
   });
 
   it("non-strict CLI check exits 0 even on duplicate-and-drift.csv while reporting FAIL", () => {

@@ -35,7 +35,7 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
       result: {
         protocolVersion: MCP_PROTOCOL_VERSION,
         capabilities: { tools: {} },
-        serverInfo: { name: MCP_SERVER_NAME, version: "0.2.0" },
+        serverInfo: { name: MCP_SERVER_NAME, version: "0.3.0" },
       },
     });
   });
@@ -54,7 +54,7 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
     });
   });
 
-  it("lists all 9 deterministic financial tools with object schemas", () => {
+  it("lists all 10 deterministic financial tools with object schemas", () => {
     const res = handleMcpMessage({ jsonrpc: "2.0", id: 2, method: "tools/list" });
     const tools = (res?.result as { tools: typeof MCP_TOOL_DEFINITIONS }).tools;
     expect(tools.map((t) => t.name)).toEqual([
@@ -67,10 +67,39 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
       "verify_audit_manifest",
       "verify_agent_financial_output",
       "audit_financial_file",
+      "scan_financial_code",
     ]);
     for (const tool of tools) {
       expect(tool.inputSchema.type).toBe("object");
     }
+  });
+
+  it("scan_financial_code catches FIN-001 float math and rejects empty source", () => {
+    const bad = parseToolText(
+      handleMcpMessage({
+        jsonrpc: "2.0",
+        id: 44,
+        method: "tools/call",
+        params: {
+          name: "scan_financial_code",
+          arguments: {
+            source: "const totalAmount = price * 1.18;\n",
+            filePath: "checkout.ts",
+          },
+        },
+      })
+    );
+    expect(bad.filesScanned).toBe(1);
+    expect(bad.passedStrict).toBe(false);
+    expect((bad.byRule as Record<string, number>)["FIN-001"]).toBe(1);
+
+    const empty = handleMcpMessage({
+      jsonrpc: "2.0",
+      id: 45,
+      method: "tools/call",
+      params: { name: "scan_financial_code", arguments: { source: "   " } },
+    });
+    expect((empty?.result as { isError?: boolean }).isError).toBe(true);
   });
 
   it("audit_financial_file detects Stripe drift and clean OFX statements", () => {
@@ -600,6 +629,18 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
           },
         },
       }),
+      JSON.stringify({
+        jsonrpc: "2.0",
+        id: 7,
+        method: "tools/call",
+        params: {
+          name: "scan_financial_code",
+          arguments: {
+            source: "const grossTotal = amount * 0.029;\n",
+            filePath: "fees.ts",
+          },
+        },
+      }),
     ].join("\n") + "\n";
 
     const stdout = execFileSync(process.execPath, [CLI_PATH, "mcp"], {
@@ -608,17 +649,18 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
       timeout: 10_000,
     });
     const lines = stdout.trim().split(/\r?\n/);
-    // Notification produced zero output -> strictly 6 valid JSON-RPC lines
-    expect(lines.length).toBe(6);
+    // Notification produced zero output -> strictly 7 valid JSON-RPC lines
+    expect(lines.length).toBe(7);
     const parsed = lines.map((line) => JSON.parse(line) as { jsonrpc: string; id: number; result: Record<string, unknown> });
     expect(parsed.every((m) => m.jsonrpc === "2.0")).toBe(true);
     expect(parsed[0]?.id).toBe(1);
     expect(parsed[1]?.id).toBe(2);
-    expect((parsed[1]?.result.tools as unknown[]).length).toBe(9);
+    expect((parsed[1]?.result.tools as unknown[]).length).toBe(10);
     expect(parsed[2]?.id).toBe(3);
     expect(parsed[3]?.id).toBe(4);
     expect(parsed[4]?.id).toBe(5);
     expect(parsed[5]?.id).toBe(6);
+    expect(parsed[6]?.id).toBe(7);
     const moneyText = JSON.parse(
       ((parsed[2]?.result.content as Array<{ text: string }>)[0]!).text
     ) as Record<string, unknown>;
@@ -638,5 +680,10 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
     ) as Record<string, unknown>;
     expect(auditText.detectedFormat).toBe("stripe-balance");
     expect(auditText.passedStrict).toBe(true);
+    const scanText = JSON.parse(
+      ((parsed[6]?.result.content as Array<{ text: string }>)[0]!).text
+    ) as Record<string, unknown>;
+    expect(scanText.passedStrict).toBe(false);
+    expect((scanText.byRule as Record<string, number>)["FIN-001"]).toBe(1);
   });
 });

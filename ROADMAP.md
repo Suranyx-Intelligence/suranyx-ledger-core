@@ -17,10 +17,17 @@
 - [x] 9-tool stdio MCP server, Official MCP Registry `server.json`, `glama.json`, and 4 bundled MIT Agent Skills (`npx skills add` / `npx skills sync`)
 - [x] `444/444` passing offline tests across `12` suites
 
-## `v0.3.0` — Scale, Persistence & More Jurisdictions
+## `v0.3.0` — Code Scanner, Local Studio, 10-Skill Pack, Recipes & 10-Tool MCP *(Shipped)*
+- [x] Deterministic financial code bug scanner (`./scan`, `FIN-001`..`FIN-010`, SARIF 2.1.0 & composite GitHub Action `action.yml`)
+- [x] Zero-account local-first visual Studio (`npx -y @suranyx/ledger-core studio`, `./studio`)
+- [x] 10-Skill MIT Agent Pack (`skills/*/SKILL.md`) + non-destructive `init-agent` setup wizard + 10th MCP/AI tool (`scan_financial_code`)
+- [x] Reference PostgreSQL & SQLite append-only ledger recipes (`recipes/`), `BENCHMARKS.md`, and 5-tab Browser Playground
+- [x] Official MCP Registry `2025-12-11` schema + Sigstore-verified GitHub Actions OIDC workflow (`publish-mcp.yml`)
+
+## `v0.4.0` — Auto-Fix Codemod, Scale & More Jurisdictions
+- [ ] Auto-fix codemod (`scan --fix`) for `FIN-001`..`FIN-003` + Python PyPI parity package
 - [ ] Streaming `100,000+` row reconciliation engine with bounded constant memory
 - [ ] Pure-`BigInt` Canada, Australia, and Japan tax & consumption-tax modules
-- [ ] Reference PostgreSQL & SQLite append-only ledger persistence recipes
-- [ ] ISO-20022 `camt.054` intraday credit/debit notification parser & expanded fuzz corpus
+- [ ] VS Code / Cursor diagnostics extension powered by `./scan` & ISO-20022 `camt.054` intraday parser
 
 Want to ship a piece of this? Pick an open [`good first issue`](https://github.com/Suranyx-Intelligence/suranyx-ledger-core/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or scaffold an adapter in 1 second with `npm run new:adapter <slug>`.

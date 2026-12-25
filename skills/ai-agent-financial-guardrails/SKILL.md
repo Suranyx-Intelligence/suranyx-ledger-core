@@ -29,7 +29,7 @@ Use this skill whenever you build or prompt AI financial assistants, invoicing/r
 }
 ```
 
-## Available Deterministic Tools (9)
+## Available Deterministic Tools (10)
 
 - `parse_money_exact`: Parse messy strings (`"S$499.99"`, `"₹(45,000.00)"`) into exact `BigInt` minor units.
 - `verify_double_entry_journal`: Enforce `debits === credits` per currency with `driftMinor` and `SHA-256` hash.
@@ -40,6 +40,7 @@ Use this skill whenever you build or prompt AI financial assistants, invoicing/r
 - `verify_audit_manifest`: Build or verify tamper-evident `SHA-256` audit manifests.
 - `verify_agent_financial_output`: Audit LLM claims & prose against pure-`BigInt` ground truth (`VERIFIED`, `DRIFT_DETECTED`, `CURRENCY_MISMATCH`, `REFUSE_TO_GUESS`).
 - `audit_financial_file`: Audit Stripe, PayPal, Wise, Revolut, OFX/QFX, Mercury, Chase, HDFC & generic CSVs for drift, duplicates, DDE & XXE.
+- `scan_financial_code`: Scan TS/JS/Python/SQL source code for `FIN-001`..`FIN-010` bugs (float math, missing idempotency, mutable ledgers, raw CSV joins, cross-currency `SUM()`).
 
 ## Browser-Safe AI Guardrail SDK (`@suranyx/ledger-core/ai`)
 
@@ -53,4 +54,4 @@ import {
 } from "@suranyx/ledger-core/ai";
 ```
 
-Compile all 9 deterministic tools into OpenAI, Anthropic, Gemini, or Vercel AI SDK definitions with zero runtime dependencies and zero `node:*` imports.
+Compile all 10 deterministic tools into OpenAI, Anthropic, Gemini, or Vercel AI SDK definitions with zero runtime dependencies and zero `node:*` imports.

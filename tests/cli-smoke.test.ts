@@ -17,7 +17,7 @@ function runCli(args: string[]): string {
 describe("suranyx-ledger CLI smoke tests", () => {
   it("prints help overview when invoked without args", () => {
     const out = runCli([]);
-    expect(out).toContain("@suranyx/ledger-core v0.2.0");
+    expect(out).toContain("@suranyx/ledger-core v0.3.0");
     expect(out).toContain("suranyx-ledger demo");
     expect(out).toContain("suranyx-ledger tax");
   });

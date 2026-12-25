@@ -170,32 +170,35 @@ describe("AI Agent Financial Guardrail Verifier (@suranyx/ledger-core/ai)", () =
   });
 });
 
-describe("Zero-dependency multi-provider AI tool adapters (9 tools)", () => {
-  it("keeps FINANCIAL_TOOL_SCHEMAS in exact 9-tool parity with MCP_TOOL_DEFINITIONS", () => {
-    expect(FINANCIAL_TOOL_SCHEMAS.length).toBe(9);
+describe("Zero-dependency multi-provider AI tool adapters (10 tools)", () => {
+  it("keeps FINANCIAL_TOOL_SCHEMAS in exact 10-tool parity with MCP_TOOL_DEFINITIONS", () => {
+    expect(FINANCIAL_TOOL_SCHEMAS.length).toBe(10);
     expect(FINANCIAL_TOOL_SCHEMAS.map((t) => t.name)).toEqual(
       MCP_TOOL_DEFINITIONS.map((t) => t.name)
     );
   });
 
-  it("compiles all 9 tools cleanly for OpenAI, Anthropic, Gemini, and Vercel AI SDK", async () => {
+  it("compiles all 10 tools cleanly for OpenAI, Anthropic, Gemini, and Vercel AI SDK", async () => {
     const openai = toOpenAITools();
-    expect(openai.length).toBe(9);
+    expect(openai.length).toBe(10);
     expect(openai[0]?.type).toBe("function");
     expect(openai[7]?.function.name).toBe("verify_agent_financial_output");
     expect(openai[8]?.function.name).toBe("audit_financial_file");
+    expect(openai[9]?.function.name).toBe("scan_financial_code");
 
     const anthropic = toAnthropicTools();
-    expect(anthropic.length).toBe(9);
+    expect(anthropic.length).toBe(10);
     expect(anthropic[0]?.input_schema.type).toBe("object");
     expect(anthropic[8]?.name).toBe("audit_financial_file");
+    expect(anthropic[9]?.name).toBe("scan_financial_code");
 
     const gemini = toGeminiTools();
     expect(gemini.length).toBe(1);
-    expect(gemini[0]?.functionDeclarations.length).toBe(9);
+    expect(gemini[0]?.functionDeclarations.length).toBe(10);
+    expect(gemini[0]?.functionDeclarations[9]?.name).toBe("scan_financial_code");
 
     const vercel = toVercelAITools();
-    expect(Object.keys(vercel).length).toBe(9);
+    expect(Object.keys(vercel).length).toBe(10);
     const execOut = await vercel.verify_agent_financial_output!.execute({
       agentText: "Total is $10.01.",
       groundTruth: { total: "$10.00" },
@@ -210,6 +213,26 @@ describe("Zero-dependency multi-provider AI tool adapters (9 tools)", () => {
     expect(auditOut.ok).toBe(true);
     expect((auditOut.data as { passedStrict: boolean }).passedStrict).toBe(true);
     expect(executeFinancialTool("audit_financial_file", { content: "" }).ok).toBe(false);
+
+    const scanBad = await vercel.scan_financial_code!.execute({
+      source: "const invoiceTotal = price * 1.18;\n",
+      filePath: "billing.ts",
+    });
+    expect(scanBad.ok).toBe(true);
+    expect((scanBad.data as { passedStrict: boolean }).passedStrict).toBe(false);
+    expect((scanBad.data as { byRule: Record<string, number> }).byRule["FIN-001"]).toBe(1);
+
+    const scanIgnored = executeFinancialTool("scan_financial_code", {
+      source: "const invoiceTotal = price * 1.18;\n",
+      filePath: "billing.ts",
+      ignoreRules: ["FIN-001"],
+    });
+    expect(scanIgnored.ok).toBe(true);
+    expect((scanIgnored.data as { passedStrict: boolean }).passedStrict).toBe(true);
+    expect((scanIgnored.data as { totalFindings: number }).totalFindings).toBe(0);
+
+    expect(executeFinancialTool("scan_financial_code", { source: "" }).ok).toBe(false);
+    expect(executeFinancialTool("scan_financial_code", { source: 42 }).ok).toBe(false);
   });
 
   it("executes all 8 tools in browser-safe mode with SHA-256 parity to node:crypto", () => {

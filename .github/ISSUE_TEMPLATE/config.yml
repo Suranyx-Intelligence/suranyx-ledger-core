@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Live Browser Playground (Zero Backend)
+    url: https://suranyx-intelligence.github.io/suranyx-ledger-core/
+    about: Test Float vs BigInt drift, DDE neutralization, and US/UK/EU/IN tax live in your browser.
+  - name: Report a Security Vulnerability
+    url: https://github.com/Suranyx-Intelligence/suranyx-ledger-core/blob/main/SECURITY.md
+    about: Please disclose security issues privately to security@suranyx.com instead of opening a public issue.

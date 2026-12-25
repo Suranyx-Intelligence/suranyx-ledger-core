@@ -1,0 +1,26 @@
+name: Tax Jurisdiction / Rule Request
+description: Request or contribute a browser-safe pure-BigInt country tax or VAT/GST module
+title: "[tax] "
+labels: ["tax-engine"]
+body:
+  - type: input
+    id: jurisdiction
+    attributes:
+      label: Country / Jurisdiction & Tax Year
+      placeholder: Canada (2026 Federal + GST/HST), Australia (FY 2026-27)
+    validations:
+      required: true
+  - type: input
+    id: citation
+    attributes:
+      label: Official Statutory Citation URL
+      description: Link to official government tax authority documentation or Finance Act text.
+    validations:
+      required: true
+  - type: textarea
+    id: rules
+    attributes:
+      label: Exact Rules & Boundary Cases (Pure BigInt Minor Units / BPS)
+      description: List brackets, thresholds, marginal relief bands, and threshold - 1 / exact / + 1 test values.
+    validations:
+      required: true

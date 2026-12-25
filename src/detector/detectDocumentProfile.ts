@@ -77,6 +77,12 @@ export function detectDocumentProfile(
       assertSafeXmlDocument(decoded.text);
       return buildResult("OFX_V2_XML", "OFX_QFX", 0.97, ["xml:<OFX>", "tag:</TRNTYPE>"]);
     }
+    if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(decoded.text)) {
+      throw new IngestionValidationError(
+        "OFX_XXE_BLOCKED",
+        "OFX/QFX document rejected: DOCTYPE and ENTITY declarations are forbidden."
+      );
+    }
     return buildResult("OFX_SGML", "OFX_QFX", 0.97, ["header:OFXHEADER", "tag:<OFX>"]);
   }
 
@@ -255,10 +261,11 @@ export function detectDocumentProfile(
       }
 
       if (
-        (has("balance_transaction_id") || has("automatic_payout_id") || has("reporting_category") || upperHead.includes("STRIPE")) &&
-        has("gross") &&
-        has("fee") &&
-        has("net")
+        ((has("balance_transaction_id") || has("automatic_payout_id") || has("reporting_category") || upperHead.includes("STRIPE")) &&
+          has("gross") &&
+          has("fee") &&
+          has("net")) ||
+        (has("id") && has("type") && has("amount") && has("fee") && has("net") && has("currency") && has("created"))
       ) {
         return buildResult("STRIPE_SETTLEMENT_CSV", "STRIPE", 0.97, ["csv:stripe_balance_txn"]);
       }

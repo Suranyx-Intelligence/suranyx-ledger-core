@@ -1,17 +1,25 @@
 # Security Policy
 
+## Supported Versions
+
+| Version | Supported |
+|---|---|
+| `0.1.x` | Yes |
+| `< 0.1.0` | No |
+
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability (parser DoS/bomb bypass, XML XXE/entity expansion, CSV/DDE formula-injection bypass, integer precision flaw, or statutory calculation defect), please report it privately to:
+If you discover a security vulnerability (parser DoS/bomb bypass, XML XXE/entity expansion, CSV/DDE formula-injection bypass, integer precision flaw, MCP stdio parsing issue, or statutory calculation defect), report it privately to:
 
 **`security@suranyx.com`**
 
-Do **not** open a public GitHub issue with exploit payloads against live deployments or include any real personal/financial records.
+Do **not** open a public GitHub issue with exploit payloads against live deployments or include real personal/financial records.
 
-## Scope & Guarantees
+- **Acknowledgement SLA:** Within **48 hours**.
+- **Fix & Disclosure:** Verified fixes ship promptly with deterministic regression tests.
 
-- `@suranyx/ledger-core` is strictly offline and stateless (zero network requests, zero database access, zero runtime npm dependencies).
-- Upload parsing is bounded in `src/internal/parserBombGuards.ts` (4 MB CSV/PDF ceiling, 25,000 rows, 64 columns, 32 XML depth, DOCTYPE/ENTITY/SYSTEM/PUBLIC blocking, ZIP expansion ratio caps).
-- Spreadsheet output neutralizes ASCII and full-width Unicode formula prefixes and strips invisible zero-width/bidi characters via `src/export/csvFormulaGuard.ts`.
+## Scope & Runtime Guarantees
 
-We aim to acknowledge reports within 48 hours and release verified fixes with regression tests promptly.
+- **Zero-network / zero-telemetry runtime:** `@suranyx/ledger-core` is strictly offline and stateless with zero runtime npm dependencies (`"dependencies": {}`), zero database access, and zero outbound requests.
+- **Bounded parser firewall:** `src/internal/parserBombGuards.ts` enforces 4 MB upload ceilings, 25,000-row and 64-column CSV limits, 32-level XML depth caps, `DOCTYPE`/`ENTITY`/`SYSTEM`/`PUBLIC` rejection, and ZIP expansion ratio guards.
+- **CSV / Excel DDE security scope:** `src/export/csvFormulaGuard.ts` neutralizes ASCII (`=`, `+`, `-`, `@`, `\t`, `\r`, `\n`, `|`) and full-width Unicode formula prefixes while stripping zero-width/bidi obfuscation characters; `audit-csv --strict` exits `1` on hostile cells in CI.

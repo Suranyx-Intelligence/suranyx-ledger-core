@@ -1,0 +1,5 @@
+Date,Name,Type,Status,Currency,Gross,Fee,Net,Balance,Transaction ID
+2026-12-01,"Northstar Cloud Inc","Express Checkout Payment","Completed","EUR","500.00","-14.50","485.50","1485.50","PP-EUR-1001"
+2026-12-02,"Helios Hosting GmbH","Subscription Payment","Completed","EUR","-120.00","0.00","-120.00","1365.50","PP-EUR-1002"
+2026-12-03,"Pending Authorization","General Authorization","Pending","EUR","80.00","0.00","80.00","1365.50","PP-EUR-1003"
+2026-12-04,"Acme Design Studio","Website Payment","Completed","EUR","300.00","-9.00","291.00","1656.50","PP-EUR-1004"

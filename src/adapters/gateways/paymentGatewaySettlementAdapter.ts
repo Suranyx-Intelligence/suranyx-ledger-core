@@ -106,12 +106,15 @@ export const paymentGatewaySettlementAdapter: DocumentAdapter = {
       ]);
       const settledDateIst = normalizeDateToIstIso(rawDate) ?? ctx.importedAtIst.slice(0, 10);
 
-      const grossAmt = absMoneyMinor(
-        parseOptionalMoney(
-          pickRowCell(row, hMap, ["gross", "amount", "transaction_amount", "credit"]),
-          ccy
-        )
+      const rawGrossParsed = parseOptionalMoney(
+        pickRowCell(row, hMap, ["gross", "amount", "transaction_amount", "credit"]),
+        ccy
       );
+      // Preserve sign on negative Stripe refunds/payouts so amount - fee - tax === net holds.
+      const grossAmt =
+        gateway === "STRIPE" && rawGrossParsed.amountMinor < 0n
+          ? rawGrossParsed
+          : absMoneyMinor(rawGrossParsed);
       const feeAmt = absMoneyMinor(
         parseOptionalMoney(
           pickRowCell(row, hMap, ["fee", "fee (exclusive tax)", "service_charge", "service charge", "gateway_fee"]),

@@ -14,6 +14,7 @@ export type DetectedBankCode =
   | "IDFC"
   | "MERCURY"
   | "WISE"
+  | "REVOLUT"
   | "CHASE"
   | "BREX"
   | "OTHER";
@@ -49,6 +50,14 @@ export function detectBankFormat(headerRow: readonly string[]): DetectedBankCode
     (joined.includes("running balance") && joined.includes("exchange from"))
   ) {
     return "WISE";
+  }
+  if (
+    joined.includes("date completed (utc)") &&
+    joined.includes("state") &&
+    joined.includes("amount") &&
+    joined.includes("currency")
+  ) {
+    return "REVOLUT";
   }
   if (
     (joined.includes("details") && joined.includes("posting date") && joined.includes("check or slip #")) ||

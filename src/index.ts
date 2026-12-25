@@ -51,8 +51,23 @@ export { paymentGatewaySettlementAdapter } from "./adapters/gateways/paymentGate
 // O(N) 3-Way Cross-Source Reconciliation Engine
 export * from "./reconciliation/threeWayReconciler.js";
 
-// Browser-Safe Pure-BigInt Double-Entry Ledger Kernel
+// Browser-Safe Fluent Pure-BigInt Money Value Object
+// (CurrencyMismatchError already re-exported from ./cfir/moneyMinor.js — avoids TS2308)
+export {
+  Money,
+  MoneyAllocationError,
+  money,
+  type MoneyJson,
+} from "./money/index.js";
+
+// Browser-Safe Pure-BigInt Double-Entry Ledger Kernel & Hash-Chained Statements
 export * from "./ledger/index.js";
+
+// Browser-Safe Zero-Dep AI Agent Financial Guardrail SDK (9-Tool Registry)
+export * from "./ai/index.js";
+
+// Browser-Safe Universal Zero-Config Financial File Auditor & OFX/QFX Parser
+export * from "./check/index.js";
 
 // Browser-Safe Pure-BigInt Global 7-Currency & 4-Jurisdiction Tax Engine
 // (CurrencyMismatchError already re-exported from ./cfir/moneyMinor.js — avoids TS2308)

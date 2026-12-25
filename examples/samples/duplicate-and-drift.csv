@@ -1,0 +1,4 @@
+id,Type,Amount,Fee,Net,Currency,Created (UTC),Description
+txn_dup_001,charge,100.00,3.20,96.80,usd,2026-12-01 09:00:00,Northstar Cloud Seat
+txn_dup_001,charge,100.00,3.20,96.80,usd,2026-12-01 09:00:00,Northstar Cloud Seat
+txn_drift_002,charge,200.00,6.10,193.85,usd,2026-12-02 10:00:00,Helios Hosting Plan

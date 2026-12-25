@@ -1,7 +1,8 @@
 {
   "name": "@suranyx/ledger-core",
+  "mcpName": "io.github.suranyx-intelligence/suranyx-ledger-core",
   "version": "0.1.0",
-  "description": "Zero-dependency pure-BigInt double-entry ledger, 7-currency & 4-jurisdiction global tax engine, hostile-file parser firewall, O(N) 3-way reconciler, Excel DDE shield, CLI dev tool, and 7-tool stdio MCP server for AI agents.",
+  "description": "Zero-dependency pure-BigInt financial file auditor CLI (Stripe, PayPal, Wise, Revolut, OFX/QFX), fluent money API, AI agent financial guardrail SDK, SHA-256 hash-chained double-entry ledger, 7-currency & 4-jurisdiction global tax engine, O(N) 3-way reconciler, Excel DDE shield, and 9-tool stdio MCP server.",
   "author": "Suranyx Engineering <engineering@suranyx.com>",
   "license": "MIT",
   "type": "module",
@@ -16,9 +17,21 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./money": {
+      "types": "./dist/money/index.d.ts",
+      "import": "./dist/money/index.js"
+    },
     "./ledger": {
       "types": "./dist/ledger/index.d.ts",
       "import": "./dist/ledger/index.js"
+    },
+    "./ai": {
+      "types": "./dist/ai/index.d.ts",
+      "import": "./dist/ai/index.js"
+    },
+    "./check": {
+      "types": "./dist/check/index.d.ts",
+      "import": "./dist/check/index.js"
     },
     "./global": {
       "types": "./dist/global/index.d.ts",
@@ -40,7 +53,9 @@
     "dist",
     "README.md",
     "LICENSE",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "server.json",
+    "skills"
   ],
   "keywords": [
     "mcp",

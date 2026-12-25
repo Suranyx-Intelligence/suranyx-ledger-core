@@ -1,0 +1,5 @@
+TransferWise ID,Date,Amount,Currency,Description,Payment Reference,Running Balance,Exchange From,Exchange To,Total fees
+TRANSFER-201,01-12-2026,4000.00,GBP,Northstar Cloud UK Retainer,INV-UK-201,14000.00,,,0.00
+TRANSFER-202,02-12-2026,-650.50,GBP,Helios Hosting Infrastructure,INV-UK-202,13349.50,,,2.25
+TRANSFER-203,03-12-2026,-349.50,GBP,Acme Design Studio Assets,INV-UK-203,13000.00,,,1.10
+TRANSFER-204,04-12-2026,1250.00,GBP,Vertex Analytics Advisory,INV-UK-204,14250.00,,,0.00

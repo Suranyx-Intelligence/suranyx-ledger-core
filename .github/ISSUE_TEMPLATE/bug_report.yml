@@ -1,0 +1,28 @@
+name: Bug Report
+description: Report a parsing, reconciliation, BigInt precision, CLI, or MCP defect
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Expected vs Actual Output
+      description: Describe what happened and what you expected.
+      placeholder: Expected 49999n for S$499.99, got ...
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal Synthetic Reproduction
+      description: Synthetic inputs ONLY — never paste real bank statements, PII, or credentials.
+      render: typescript
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Runtime Environment
+      placeholder: Node 22.x / OS / @suranyx/ledger-core@0.1.0
+    validations:
+      required: true

@@ -1,0 +1,5 @@
+id,Type,Amount,Fee,Net,Currency,Created (UTC),Description
+txn_northstar_001,charge,250.00,7.55,242.45,usd,2026-12-01 09:15:00,Northstar Cloud Annual Plan
+txn_northstar_002,charge,100.00,3.20,96.80,usd,2026-12-02 11:30:00,Helios Hosting Pro Seat
+txn_northstar_003,refund,-50.00,0.00,-50.00,usd,2026-12-03 14:20:00,Acme Design Studio Credit
+txn_northstar_004,payout,-289.25,0.00,-289.25,usd,2026-12-04 18:00:00,Weekly Bank Payout

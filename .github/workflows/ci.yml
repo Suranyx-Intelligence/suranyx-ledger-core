@@ -27,3 +27,6 @@ jobs:
       - run: node dist/cli.js tax --region US --profit 150000
       - run: node dist/cli.js tax --region UK --profit 120000
       - run: node dist/cli.js inspect examples/samples/mercury-usd.csv --json
+      - run: node dist/cli.js check examples/samples/stripe-balance-usd.csv --strict
+      - run: node dist/cli.js check examples/samples/generic-bank-usd.ofx --strict
+      - run: node --input-type=module -e "import { spawnSync } from 'node:child_process'; const r = spawnSync(process.execPath, ['dist/cli.js', 'check', 'examples/samples/duplicate-and-drift.csv', '--strict']); if (r.status === 0) process.exit(1);"

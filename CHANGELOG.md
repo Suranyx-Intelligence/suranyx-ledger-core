@@ -2,16 +2,26 @@
 
 All notable changes to `@suranyx/ledger-core` are documented in this file.
 
-## [0.1.0] — 2026-12-22
+## [0.1.0] — 2026-12-25
 
 ### Added
-- **Pure-`BigInt` ISO-4217 Money Engine** (`moneyMinor.ts`): supports 0/2/3-decimal currencies (JPY, INR, USD, EUR, GBP, AED, SGD, KWD, BHD, OMR), accounting parentheses `₹(45,000.00)`, scientific notation bounds, and half-up/half-even rounding with `0n` float drift.
-- **Hostile-File Parser Guards & Adapters**: linear `O(N)` CSV/XML/ZIP/PDF bomb guards, XXE rejection, TallyPrime `&#4;` control-char stripping, Indian bank CSV preamble + full-month date parser, Stripe/Razorpay/Cashfree settlement adapters, GSTR-2B (`b2b`/`b2ba`/`cdnr`/`cdnra`/`impg`/`impgsez`) + IMS + Form 168/26AS, ISO 20022 `camt.053`, SWIFT `MT940`, OFX/QFX, QBO/IIF, Xero, and SAF-T.
-- **`O(N)` 3-Way Cross-Source Reconciler**: hash-bucketed Legs 1–3 matching, cross-file SHA-256 dedupe, Sec 194C/194J TDS net-payment matching, and strict currency bucket isolation.
-- **Excel DDE Formula-Injection Shield & Tamper-Evident SHA-256 Manifests** (`csvFormulaGuard.ts`, `auditManifest.ts`).
-- **Browser-Safe Tax Year 2026–27 Engine (`@suranyx/ledger-core/tax`)**: Income-tax Act, 2025 + Finance Act, 2026 pure-`BigInt` engine covering New vs Old Regime (`₹12L` Sec 157 rebate & marginal relief), Presumptive Sec 58 (`44AD`/`44ADA`), Corporate Sec 200 (`22%`) vs Normal + `14%` MAT, LLP Sec 40(b)/194T, 4-Way Entity Structure Optimizer, Advance Tax `234B`/`234C`, and GST Rule 88A waterfall (zero `node:*` imports, zero `Math.*`).
-- **Zero-Dependency Stdio MCP Server (`@suranyx/ledger-core/mcp` & `suranyx-ledger mcp`)**: spec-compliant JSON-RPC 2.0 over stdio using `node:readline` exposing 6 deterministic tools (`parse_money_exact`, `verify_double_entry_journal`, `reconcile_three_way`, `sanitize_csv_dde`, `calculate_tax_2026`, `verify_audit_manifest`) with zero stdout pollution.
-- **Browser-Safe Double-Entry Ledger Kernel (`@suranyx/ledger-core/ledger`)**: immutable `createLedger()`, per-currency `debits === credits` conservation, `LedgerImbalanceError`, idempotent replay protection, BigInt-safe JSON snapshots, and pluggable SHA-256 hash-chain verification (zero `node:*`, zero `Math.*`).
-- **Global Startup Bank CSV Adapters**: Mercury (US, skips Pending/Failed, USD cents), Wise Business (per-row ISO-4217 multi-currency isolation), and Chase Business Checking (`MM/DD/YYYY` auto-detection).
-- **Developer Toolkit & Forkability**: `inspect <file> [--json]`, `audit-csv <file> [--strict] [--json]` (exit `1` on DDE threats), `init-adapter <slug> [--out <dir>]`, `.devcontainer/devcontainer.json` (Codespaces), `examples/` runnable kit & synthetic samples, `ARCHITECTURE.md`, and zero-backend `docs/playground/index.html` with GitHub Pages workflow.
-- **Zero-Config CLI (`suranyx-ledger`)**: `demo`, `bench` (exact `5,000 + 4,500 + 500 = 10,000` breakdown + live Float vs `BigInt` drift comparison), `mcp`, `inspect`, `audit-csv`, `init-adapter`, `tax`, and `reconcile`.
+- **8 Clean ESM Subpaths (`"dependencies": {}`, `6` strictly browser-safe):**
+  - `@suranyx/ledger-core` (full Node `>=20` bundle)
+  - `@suranyx/ledger-core/money` *(browser-safe)*: fluent immutable `money()` value object (`money("$10.00").allocate([1, 1, 1])` -> `["$3.34", "$3.33", "$3.33"]`, symmetric negative conservation, `.split()`, `.multiplyBps()`, `.percentage()`, `.convert()`, `Money.sum/min/max`, `CurrencyMismatchError`).
+  - `@suranyx/ledger-core/ledger` *(browser-safe)*: pure TypeScript synchronous FIPS 180-4 SHA-256 (`pureSha256Hex`, `pureSha256BytesHex`), append-only deep-frozen `HashChainedLedger` (idempotency replay vs conflict protection, contra reversals), `createLedger()`, and live `generateTrialBalance()`, `generateIncomeStatement()`, and `generateBalanceSheet()` (`Assets === Liabilities + Equity`, `0n` drift).
+  - `@suranyx/ledger-core/ai` *(browser-safe)*: `verifyAgentFinancialOutput()` deterministic LLM arithmetic hallucination & currency-mismatch catcher (`VERIFIED` | `DRIFT_DETECTED` | `CURRENCY_MISMATCH` | `REFUSE_TO_GUESS`) plus zero-dep 9-tool compilers for OpenAI (`toOpenAITools()`), Anthropic (`toAnthropicTools()`), Google Gemini (`toGeminiTools()`), and Vercel AI SDK (`toVercelAITools()`).
+  - `@suranyx/ledger-core/check` *(browser-safe)*: zero-config `auditFinancialFileContent()` auditor and pure linear OFX/QFX 1.x SGML & 2.x XML parser with hard `<!DOCTYPE` / `<!ENTITY` XXE blocking, fee-net & running-balance conservation checks, duplicate ID & signature detection, DDE scanning, and text/Markdown report formatters.
+  - `@suranyx/ledger-core/global` *(browser-safe)*: `7` ISO-4217 currencies (`USD`, `EUR`, `GBP`, `INR`, `AED`, `SGD`, `JPY`), `1e6`-scaled pure-`BigInt` FX conversion, and indicative `US` / `UK` / `EU_GLOBAL` / `IN` tax & VAT/GST splitters (`net + tax === gross` conserved with `0n` drift).
+  - `@suranyx/ledger-core/tax` *(browser-safe)*: India Tax Year 2026–27 (Income-tax Act, 2025 + Finance Act, 2026) pure-`BigInt` engine (New vs Old Sec 157 marginal relief, Presumptive Sec 58, Corporate Sec 200 vs `14%` MAT, LLP Sec 40(b)/194T, 4-Way Entity Optimizer, Advance Tax `234B`/`234C`).
+  - `@suranyx/ledger-core/mcp`: zero-dependency JSON-RPC 2.0 stdio **9-Tool MCP Server** (`parse_money_exact`, `verify_double_entry_journal`, `reconcile_three_way`, `sanitize_csv_dde`, `calculate_tax_2026`, `calculate_global_tax_and_vat`, `verify_audit_manifest`, `verify_agent_financial_output`, `audit_financial_file`).
+- **Zero-Config CLI (`suranyx-ledger`)**:
+  - Featured `check <file> [--format text|json|markdown] [--strict]` covering Stripe Balance/Payouts CSV, PayPal Activity CSV, Wise Multi-Currency Business CSV, Revolut Business CSV, OFX/QFX 1.x & 2.x, Mercury, Chase, HDFC, ISO-20022 `camt.053`, and generic CSVs.
+  - Also ships `demo`, `bench` (`10,000` rows in `148.32 ms`, `67,421 rows/sec`, `drift=0n` vs JS `Number` `3.48` drift), `mcp`, `inspect`, `audit-csv`, `init-adapter`, `tax`, and `reconcile`.
+- **Global Fintech, Banking & Security Adapters**:
+  - Fixed signed negative Stripe refunds/payouts conservation (`amount - fee - tax === net`).
+  - Hardened `OFX_SGML` and `OFX_V2_XML` adapters against `<!DOCTYPE` / `<!ENTITY` XXE payloads.
+  - Preserved exact PayPal running-balance net conservation (`gross + fee`), Revolut `REVERTED` exclusion, and Wise multi-currency bucket isolation.
+  - Includes Indian bank CSV, TallyPrime XML/JSON (`&#4;` stripping), Zoho Books, Busy, Marg, Vyapar, Razorpay, Cashfree, GSTR-2B/IMS/1/3B, Form 168/26AS, AIS/TIS, Challan 281, `camt.053`, `MT940`, QBO/IIF, Xero, and SAF-T.
+- **Multi-Registry Distribution & Governance**:
+  - Official MCP Registry `server.json` (`mcpName` parity), `glama.json` (`["Suranyx"]`), `4` LF-only MIT Agent Skills bundled in `skills/` for `npx skills add` / `npx skills sync`.
+  - GitHub Codespaces `.devcontainer/`, runnable `examples/01..08`, zero-backend GitHub Pages Playground, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `ROADMAP.md`, `.github/dependabot.yml`, structured YAML issue templates, and `444` passing offline tests across `12` suites.

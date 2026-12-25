@@ -17,7 +17,7 @@
     <circle cx="48" cy="21.5" r="3.5" fill="#22C55E"/>
     <circle cx="16" cy="42.5" r="3.5" fill="#D8CBB3"/>
     <text x="84" y="36" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="34" font-weight="700" letter-spacing="-0.8">@suranyx/ledger-core</text>
-    <text x="84" y="59" fill="#D8CBB3" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="16" font-weight="500">Zero-Dependency Pure-BigInt Financial Engine &amp; 7-Tool MCP Server</text>
+    <text x="84" y="59" fill="#D8CBB3" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="16" font-weight="500">Zero-Dep Pure-BigInt Engine · 9-Tool MCP · 4 Agent Skills · check CLI</text>
   </g>
 
   <!-- Main Headline -->
@@ -39,23 +39,29 @@
     <text x="28" y="138" fill="#4ADE80" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700">Drift: 0n EXACT · Σ Debits = Σ Credits</text>
   </g>
 
-  <!-- Footer Pills -->
+  <!-- Footer Pills (strict zero overlap across 1136px inner span) -->
   <g transform="translate(72, 536)">
-    <rect width="186" height="40" rx="8" fill="#1E1E1C" stroke="#D8CBB3" stroke-opacity="0.35"/>
-    <text x="93" y="25" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="600">0 Runtime Deps</text>
+    <rect x="0" width="84" height="40" rx="8" fill="#1E1E1C" stroke="#D8CBB3" stroke-opacity="0.35"/>
+    <text x="42" y="25" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600">0 Deps</text>
 
-    <rect x="202" width="154" height="40" rx="8" fill="#1E1E1C" stroke="#D8CBB3" stroke-opacity="0.35"/>
-    <text x="279" y="25" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="600">7 Currencies</text>
+    <rect x="96" width="122" height="40" rx="8" fill="#1E1E1C" stroke="#22C55E" stroke-opacity="0.5"/>
+    <text x="157" y="25" text-anchor="middle" fill="#4ADE80" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600">9-Tool MCP</text>
 
-    <rect x="372" width="188" height="40" rx="8" fill="#1E1E1C" stroke="#D8CBB3" stroke-opacity="0.35"/>
-    <text x="466" y="25" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="600">US · UK · EU · IN</text>
+    <rect x="230" width="96" height="40" rx="8" fill="#1E1E1C" stroke="#D8CBB3" stroke-opacity="0.35"/>
+    <text x="278" y="25" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600">4 Skills</text>
 
-    <rect x="576" width="188" height="40" rx="8" fill="#1E1E1C" stroke="#22C55E" stroke-opacity="0.5"/>
-    <text x="670" y="25" text-anchor="middle" fill="#4ADE80" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="600">7-Tool MCP Ready</text>
+    <rect x="338" width="110" height="40" rx="8" fill="#1E1E1C" stroke="#D8CBB3" stroke-opacity="0.35"/>
+    <text x="393" y="25" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600">check CLI</text>
 
-    <rect x="780" width="90" height="40" rx="8" fill="#D8CBB3"/>
-    <text x="825" y="25" text-anchor="middle" fill="#0B0E14" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="700">MIT</text>
+    <rect x="460" width="144" height="40" rx="8" fill="#1E1E1C" stroke="#D8CBB3" stroke-opacity="0.35"/>
+    <text x="532" y="25" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600">./money · ./ai</text>
 
-    <text x="1136" y="25" text-anchor="end" fill="#D8CBB3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="600">npx -y @suranyx/ledger-core mcp</text>
+    <rect x="616" width="112" height="40" rx="8" fill="#1E1E1C" stroke="#D8CBB3" stroke-opacity="0.35"/>
+    <text x="672" y="25" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600">444 Tests</text>
+
+    <rect x="740" width="62" height="40" rx="8" fill="#D8CBB3"/>
+    <text x="771" y="25" text-anchor="middle" fill="#0B0E14" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700">MIT</text>
+
+    <text x="1136" y="25" text-anchor="end" fill="#D8CBB3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="600">npx -y @suranyx/ledger-core mcp</text>
   </g>
 </svg>

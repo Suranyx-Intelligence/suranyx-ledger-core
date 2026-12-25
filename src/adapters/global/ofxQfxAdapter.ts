@@ -61,6 +61,13 @@ export const ofxQfxAdapter: DocumentAdapter = {
   supportedFormats: ["OFX_SGML", "OFX_V2_XML"],
 
   parse(decodedText: string, ctx: AdapterParseContext): CanonicalIngestionBundle {
+    // Block XXE / DOCTYPE / ENTITY payloads across BOTH OFX v1 SGML and v2 XML.
+    if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(decodedText)) {
+      throw new IngestionValidationError(
+        "OFX_XXE_BLOCKED",
+        "OFX/QFX document rejected: DOCTYPE and ENTITY declarations are forbidden."
+      );
+    }
     if (ctx.profile.format === "OFX_V2_XML") {
       assertSafeXmlDocument(decodedText);
     }

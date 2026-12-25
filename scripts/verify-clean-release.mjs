@@ -68,18 +68,32 @@ for (const abs of files) {
     rel === "ARCHITECTURE.md" ||
     rel === "CONTRIBUTING.md" ||
     rel === "CHANGELOG.md" ||
+    rel === "SECURITY.md" ||
+    rel === "CODE_OF_CONDUCT.md" ||
+    rel === "ROADMAP.md" ||
+    rel === "server.json" ||
+    rel === "glama.json" ||
     rel === "src/cli.ts" ||
     rel === "src/mcp/server.ts" ||
     rel === "docs/playground/index.html" ||
     rel.startsWith("assets/") ||
-    rel.startsWith("examples/")
+    rel.startsWith("examples/") ||
+    rel.startsWith("skills/") ||
+    rel.startsWith(".github/")
   ) {
     if (STALE_BETA_RE.test(text)) {
       betaCopyHits += 1;
       errors.push(`STALE_BETA_COPY match in ${rel}`);
     }
   }
-  if (rel.startsWith("src/tax/") || rel.startsWith("src/ledger/") || rel.startsWith("src/global/")) {
+  if (
+    rel.startsWith("src/money/") ||
+    rel.startsWith("src/ledger/") ||
+    rel.startsWith("src/ai/") ||
+    rel.startsWith("src/check/") ||
+    rel.startsWith("src/global/") ||
+    rel.startsWith("src/tax/")
+  ) {
     const stripped = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
     if (/node:/i.test(stripped)) errors.push(`node:* import inside browser-safe ${rel}`);
     if (/\bMath\./.test(stripped)) errors.push(`Math.* call inside pure-BigInt ${rel}`);
@@ -169,6 +183,74 @@ if (fs.existsSync(path.join(ROOT, ".git"))) {
   }
 }
 
+// 6. Official MCP Registry metadata parity (package.json <-> server.json <-> glama.json)
+let mcpRegistryMetaOk = false;
+const serverJsonPath = path.join(ROOT, "server.json");
+const glamaJsonPath = path.join(ROOT, "glama.json");
+if (!fs.existsSync(serverJsonPath)) {
+  errors.push("server.json missing at repo root.");
+} else if (!fs.existsSync(glamaJsonPath)) {
+  errors.push("glama.json missing at repo root.");
+} else {
+  try {
+    const sj = JSON.parse(fs.readFileSync(serverJsonPath, "utf8"));
+    const gj = JSON.parse(fs.readFileSync(glamaJsonPath, "utf8"));
+    const descOk = typeof sj.description === "string" && sj.description.length > 0 && sj.description.length <= 100;
+    const nameMatch = typeof pkg.mcpName === "string" && pkg.mcpName === sj.name;
+    const verMatch = sj.version === pkg.version && sj.packages?.[0]?.version === pkg.version;
+    const pkgIdOk = sj.packages?.[0]?.identifier === pkg.name && sj.packages?.[0]?.transport?.type === "stdio";
+    const glamaOk = Boolean(gj.$schema) && Array.isArray(gj.maintainers) && gj.maintainers.length > 0 && !PERSONAL_ID_RE.test(gj.maintainers.join(" "));
+    mcpRegistryMetaOk = descOk && nameMatch && verMatch && pkgIdOk && glamaOk;
+    if (!descOk) errors.push(`server.json description must be 1..100 chars (got ${String(sj.description || "").length}).`);
+    if (!nameMatch) errors.push(`package.json mcpName (${pkg.mcpName}) !== server.json name (${sj.name}).`);
+    if (!verMatch) errors.push(`Version mismatch across package.json (${pkg.version}), server.json (${sj.version}), packages[0] (${sj.packages?.[0]?.version}).`);
+    if (!pkgIdOk) errors.push("server.json packages[0] identifier/transport invalid.");
+    if (!glamaOk) errors.push("glama.json schema or non-personal maintainers invalid.");
+  } catch (err) {
+    errors.push(`Invalid server.json or glama.json: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
+// 7. Agent Skills specification check (skills/*/SKILL.md LF-only + frontmatter name === slug + MIT)
+let skillsSpecOk = false;
+const EXPECTED_SKILLS = [
+  "zero-float-financial-math",
+  "double-entry-ledger-architecture",
+  "ai-agent-financial-guardrails",
+  "financial-csv-dde-security",
+];
+const skillErrors = [];
+for (const slug of EXPECTED_SKILLS) {
+  const sp = path.join(ROOT, "skills", slug, "SKILL.md");
+  if (!fs.existsSync(sp)) {
+    skillErrors.push(`Missing skills/${slug}/SKILL.md`);
+    continue;
+  }
+  const sBuf = fs.readFileSync(sp);
+  if (sBuf.includes(0x0d)) {
+    skillErrors.push(`CRLF byte detected in skills/${slug}/SKILL.md (must be LF-only).`);
+  }
+  const sText = sBuf.toString("utf8");
+  const fmMatch = /^---\n([\s\S]*?)\n---\n/.exec(sText);
+  if (!fmMatch?.[1]) {
+    skillErrors.push(`Missing YAML frontmatter in skills/${slug}/SKILL.md`);
+    continue;
+  }
+  const fm = {};
+  for (const line of fmMatch[1].split("\n")) {
+    const idx = line.indexOf(":");
+    if (idx > 0) fm[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
+  }
+  if (fm.name !== slug) skillErrors.push(`skills/${slug}/SKILL.md name (${fm.name}) !== folder slug (${slug}).`);
+  if (fm.license !== "MIT") skillErrors.push(`skills/${slug}/SKILL.md license (${fm.license}) !== MIT.`);
+  if (!fm.description || fm.description.length < 15) skillErrors.push(`skills/${slug}/SKILL.md description too short.`);
+}
+if (skillErrors.length > 0) {
+  for (const se of skillErrors) errors.push(se);
+} else {
+  skillsSpecOk = true;
+}
+
 if (errors.length > 0) {
   console.error("RELEASE_VERIFIER_FAILED:");
   for (const e of errors) console.error("  -", e);
@@ -176,5 +258,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `ALL_LEAK_CHECKS_PASS (scanned ${files.length} files, dependencies={}, src/tax + src/ledger + src/global browser-safe=true, BETA_COPY_HITS=${betaCopyHits}, CLI_SHEBANG_LF_OK=${cliShebangLfOk}, REPO_REMOTE_OK=${repoRemoteOk})`
+  `ALL_LEAK_CHECKS_PASS (scanned ${files.length} files, dependencies={}, src/money + src/ledger + src/ai + src/check + src/global + src/tax browser-safe=true, BETA_COPY_HITS=${betaCopyHits}, CLI_SHEBANG_LF_OK=${cliShebangLfOk}, REPO_REMOTE_OK=${repoRemoteOk}, MCP_REGISTRY_META_OK=${mcpRegistryMetaOk}, SKILLS_SPEC_OK=${skillsSpecOk})`
 );

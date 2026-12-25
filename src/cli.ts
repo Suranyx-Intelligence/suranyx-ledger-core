@@ -27,6 +27,11 @@ import {
   sanitizeCsvTextCell,
   serializeRfc4180Csv,
 } from "./export/csvFormulaGuard.js";
+import {
+  auditFinancialFileContent,
+  formatAuditReportMarkdown,
+  formatAuditReportText,
+} from "./check/index.js";
 import { parseCsvRowsLinear } from "./parsers/safeTextParsers.js";
 import { ingestFinancialDocument } from "./ingestFinancialDocument.js";
 import { startMcpStdioServer } from "./mcp/server.js";
@@ -920,8 +925,64 @@ describe("${pascal} CSV adapter scaffold", () => {
   console.log("Next: register headers in src/internal/bankFormatDetector.ts and run `npm test`.");
 }
 
+function runCheck(positionals: readonly string[], flags: Map<string, string>): void {
+  const fileArg = positionals[0] ?? flags.get("file");
+  if (!fileArg) {
+    console.error("Usage: suranyx-ledger check <file> [--format text|json|markdown] [--strict]");
+    process.exitCode = 1;
+    return;
+  }
+  const absPath = path.resolve(fileArg);
+  if (!fs.existsSync(absPath)) {
+    console.error(`File not found: ${absPath}`);
+    process.exitCode = 1;
+    return;
+  }
+  let stat: fs.Stats;
+  try {
+    stat = fs.statSync(absPath);
+  } catch (err) {
+    console.error(`Unable to stat file: ${err instanceof Error ? err.message : String(err)}`);
+    process.exitCode = 1;
+    return;
+  }
+  if (!stat.isFile()) {
+    console.error(`Expected a file path, not a directory: ${absPath}`);
+    process.exitCode = 1;
+    return;
+  }
+
+  let text = "";
+  try {
+    text = fs.readFileSync(absPath, "utf8");
+  } catch (err) {
+    console.error(`Unable to read file: ${err instanceof Error ? err.message : String(err)}`);
+    process.exitCode = 1;
+    return;
+  }
+
+  const report = auditFinancialFileContent(text, path.basename(absPath));
+  const fmt = (flags.get("format") ?? "text").toLowerCase();
+  const strict = flags.get("strict") === "true";
+
+  if (fmt === "json") {
+    console.log(JSON.stringify(report, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2));
+  } else if (fmt === "markdown" || fmt === "md") {
+    console.log(formatAuditReportMarkdown(report));
+  } else {
+    console.log(formatAuditReportText(report));
+  }
+
+  if (strict && !report.passedStrict) {
+    process.exitCode = 1;
+  }
+}
+
 const { command, positionals, flags } = parseFlags(process.argv.slice(2));
 switch (command) {
+  case "check":
+    runCheck(positionals, flags);
+    break;
   case "demo":
     runDemo();
     break;
@@ -952,6 +1013,7 @@ switch (command) {
         "@suranyx/ledger-core v0.1.0 — Zero-Dependency Pure-BigInt Financial Engine & MCP Server",
         "",
         "Commands:",
+        "  suranyx-ledger check <file> [--format text|json|markdown] [--strict]",
         "  suranyx-ledger demo",
         "  suranyx-ledger bench [--rows 10000]",
         "  suranyx-ledger mcp",

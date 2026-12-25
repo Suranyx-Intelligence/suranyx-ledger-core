@@ -54,7 +54,7 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
     });
   });
 
-  it("lists all 7 deterministic financial tools with object schemas", () => {
+  it("lists all 9 deterministic financial tools with object schemas", () => {
     const res = handleMcpMessage({ jsonrpc: "2.0", id: 2, method: "tools/list" });
     const tools = (res?.result as { tools: typeof MCP_TOOL_DEFINITIONS }).tools;
     expect(tools.map((t) => t.name)).toEqual([
@@ -65,10 +65,68 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
       "calculate_tax_2026",
       "calculate_global_tax_and_vat",
       "verify_audit_manifest",
+      "verify_agent_financial_output",
+      "audit_financial_file",
     ]);
     for (const tool of tools) {
       expect(tool.inputSchema.type).toBe("object");
     }
+  });
+
+  it("audit_financial_file detects Stripe drift and clean OFX statements", () => {
+    const bad = parseToolText(
+      handleMcpMessage({
+        jsonrpc: "2.0",
+        id: 43,
+        method: "tools/call",
+        params: {
+          name: "audit_financial_file",
+          arguments: {
+            content: "id,Type,Amount,Fee,Net,Currency,Created (UTC),Description\nt1,charge,100.00,3.20,96.79,usd,2026-12-01,Test",
+            filenameHint: "stripe.csv",
+          },
+        },
+      })
+    );
+    expect(bad.detectedFormat).toBe("stripe-balance");
+    expect(bad.passedStrict).toBe(false);
+    expect(bad.totalDriftMinor).toBe("1");
+  });
+
+  it("verify_agent_financial_output catches LLM drift and confirms exact 0n matches", () => {
+    const drift = parseToolText(
+      handleMcpMessage({
+        jsonrpc: "2.0",
+        id: 41,
+        method: "tools/call",
+        params: {
+          name: "verify_agent_financial_output",
+          arguments: {
+            agentText: "Your total is $118.01.",
+            groundTruth: { total: "$118.00" },
+          },
+        },
+      })
+    );
+    expect(drift.verdict).toBe("DRIFT_DETECTED");
+    expect(drift.verified).toBe(false);
+
+    const exact = parseToolText(
+      handleMcpMessage({
+        jsonrpc: "2.0",
+        id: 42,
+        method: "tools/call",
+        params: {
+          name: "verify_agent_financial_output",
+          arguments: {
+            agentText: "Your total is $118.00.",
+            groundTruth: { total: "$118.00" },
+          },
+        },
+      })
+    );
+    expect(exact.verdict).toBe("VERIFIED");
+    expect(exact.verified).toBe(true);
   });
 
   it("calculate_global_tax_and_vat handles US, UK, EU_GLOBAL VAT split, and IN with 0n drift", () => {
@@ -518,6 +576,30 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
           arguments: { jurisdiction: "EU_GLOBAL", gross: "99.99", currency: "EUR", vatBps: 2000 },
         },
       }),
+      JSON.stringify({
+        jsonrpc: "2.0",
+        id: 5,
+        method: "tools/call",
+        params: {
+          name: "verify_agent_financial_output",
+          arguments: {
+            agentText: "Total due is $100.01.",
+            groundTruth: { total: "$100.00" },
+          },
+        },
+      }),
+      JSON.stringify({
+        jsonrpc: "2.0",
+        id: 6,
+        method: "tools/call",
+        params: {
+          name: "audit_financial_file",
+          arguments: {
+            content: "id,Type,Amount,Fee,Net,Currency,Created (UTC),Description\nt1,charge,100.00,3.20,96.80,usd,2026-12-01,Clean",
+            filenameHint: "stripe.csv",
+          },
+        },
+      }),
     ].join("\n") + "\n";
 
     const stdout = execFileSync(process.execPath, [CLI_PATH, "mcp"], {
@@ -526,15 +608,17 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
       timeout: 10_000,
     });
     const lines = stdout.trim().split(/\r?\n/);
-    // Notification produced zero output -> strictly 4 valid JSON-RPC lines
-    expect(lines.length).toBe(4);
+    // Notification produced zero output -> strictly 6 valid JSON-RPC lines
+    expect(lines.length).toBe(6);
     const parsed = lines.map((line) => JSON.parse(line) as { jsonrpc: string; id: number; result: Record<string, unknown> });
     expect(parsed.every((m) => m.jsonrpc === "2.0")).toBe(true);
     expect(parsed[0]?.id).toBe(1);
     expect(parsed[1]?.id).toBe(2);
-    expect((parsed[1]?.result.tools as unknown[]).length).toBe(7);
+    expect((parsed[1]?.result.tools as unknown[]).length).toBe(9);
     expect(parsed[2]?.id).toBe(3);
     expect(parsed[3]?.id).toBe(4);
+    expect(parsed[4]?.id).toBe(5);
+    expect(parsed[5]?.id).toBe(6);
     const moneyText = JSON.parse(
       ((parsed[2]?.result.content as Array<{ text: string }>)[0]!).text
     ) as Record<string, unknown>;
@@ -545,5 +629,14 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
     ) as Record<string, unknown>;
     expect(globalText.drift).toBe("0n");
     expect(globalText.conservationBalanced).toBe(true);
+    const guardText = JSON.parse(
+      ((parsed[4]?.result.content as Array<{ text: string }>)[0]!).text
+    ) as Record<string, unknown>;
+    expect(guardText.verdict).toBe("DRIFT_DETECTED");
+    const auditText = JSON.parse(
+      ((parsed[5]?.result.content as Array<{ text: string }>)[0]!).text
+    ) as Record<string, unknown>;
+    expect(auditText.detectedFormat).toBe("stripe-balance");
+    expect(auditText.passedStrict).toBe(true);
   });
 });

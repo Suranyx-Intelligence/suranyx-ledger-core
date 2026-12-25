@@ -15,7 +15,7 @@
     <rect x="19" y="25.5" width="14" height="4.5" rx="1.2" fill="#F8FAFC"/>
     <rect x="9" y="19" width="24" height="4" rx="1.2" fill="#D8CBB3"/>
     <circle cx="31" cy="14.2" r="2.2" fill="#22C55E"/>
-    <text x="58" y="20" fill="#D8CBB3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600" letter-spacing="1.4">SURANYX OPEN CORE · @SURANYX/LEDGER-CORE</text>
+    <text x="58" y="20" fill="#D8CBB3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600" letter-spacing="1.4">SURANYX OPEN CORE · @SURANYX/LEDGER-CORE v0.1.0</text>
     <text x="58" y="39" fill="#9CA3AF" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">Stop AI agents &amp; IEEE-754 floats from hallucinating money.</text>
   </g>
 
@@ -42,7 +42,7 @@
 
   <!-- Bottom feature strip -->
   <g transform="translate(56, 304)">
-    <text x="0" y="18" fill="#D8CBB3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="600">0 Runtime Deps  ·  7 Currencies  ·  4 Tax Jurisdictions  ·  7-Tool MCP Server  ·  MIT</text>
+    <text x="0" y="18" fill="#D8CBB3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600">0 Runtime Deps · 9-Tool MCP · 4 Agent Skills · check CLI · ./money · ./ai · 444 Tests · MIT</text>
     <text x="1168" y="18" text-anchor="end" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">npx -y @suranyx/ledger-core mcp</text>
   </g>
 </svg>

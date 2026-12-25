@@ -48,6 +48,10 @@ import {
   parseRupeeStringToPaise,
 } from "../tax/index.js";
 import {
+  FINANCIAL_TOOL_SCHEMAS,
+  executeFinancialTool,
+} from "../ai/index.js";
+import {
   GLOBAL_TAX_DISCLAIMER,
   evaluateGlobalTaxScenario,
   splitTaxInclusiveOrExclusiveMinor,
@@ -285,6 +289,8 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
       additionalProperties: false,
     },
   },
+  FINANCIAL_TOOL_SCHEMAS.find((t) => t.name === "verify_agent_financial_output")!,
+  FINANCIAL_TOOL_SCHEMAS.find((t) => t.name === "audit_financial_file")!,
 ];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -870,6 +876,22 @@ export function handleMcpMessage(message: unknown): JsonRpcResponse | null {
             return { jsonrpc: "2.0", id, result: executeCalculateGlobalTaxAndVat(args) };
           case "verify_audit_manifest":
             return { jsonrpc: "2.0", id, result: executeVerifyAuditManifest(args) };
+          case "verify_agent_financial_output": {
+            const out = executeFinancialTool("verify_agent_financial_output", args);
+            return {
+              jsonrpc: "2.0",
+              id,
+              result: out.ok ? callToolText(out.data) : callToolError(out.error ?? "Verification failed"),
+            };
+          }
+          case "audit_financial_file": {
+            const out = executeFinancialTool("audit_financial_file", args);
+            return {
+              jsonrpc: "2.0",
+              id,
+              result: out.ok ? callToolText(out.data) : callToolError(out.error ?? "File audit failed"),
+            };
+          }
           default:
             return rpcError(id, -32602, `Unknown tool: ${toolName}`);
         }

@@ -1,0 +1,27 @@
+name: Bank / Fintech Adapter Request
+description: Request or contribute a pure-BigInt statement parser for a global bank, gateway, or ERP
+title: "[adapter] "
+labels: ["enhancement", "good first issue"]
+body:
+  - type: input
+    id: institution
+    attributes:
+      label: Bank, Gateway, or ERP Name + Country
+      placeholder: Revolut Business (UK/EU), Brex (US), Federal Bank (IN)
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Synthetic CSV / XML Header Sample
+      description: Anonymized / synthetic rows ONLY. Never upload real customer statements.
+      render: csv
+    validations:
+      required: true
+  - type: textarea
+    id: conventions
+    attributes:
+      label: Currency, Date & Sign Conventions
+      description: ISO-4217 currency & exponent, date format, debit/credit sign rules, opening/closing balance columns.
+    validations:
+      required: true

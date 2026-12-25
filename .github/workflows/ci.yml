@@ -29,7 +29,14 @@ jobs:
       - run: node dist/cli.js inspect examples/samples/mercury-usd.csv --json
       - run: node dist/cli.js check examples/samples/stripe-balance-usd.csv --strict
       - run: node dist/cli.js check examples/samples/generic-bank-usd.ofx --strict
-      - run: node --input-type=module -e "import { spawnSync } from 'node:child_process'; const r = spawnSync(process.execPath, ['dist/cli.js', 'check', 'examples/samples/duplicate-and-drift.csv', '--strict']); if (r.status === 0) process.exit(1);"
+      - name: Verify check --strict fails on drift CSV
+        run: |
+          node --input-type=module -e "import { spawnSync } from 'node:child_process'; const r = spawnSync(process.execPath, ['dist/cli.js', 'check', 'examples/samples/duplicate-and-drift.csv', '--strict']); if (r.status === 0) process.exit(1);"
       - run: node dist/cli.js scan examples/samples/scan-fixtures/clean-billing.ts --strict
-      - run: node --input-type=module -e "import { spawnSync } from 'node:child_process'; const r = spawnSync(process.execPath, ['dist/cli.js', 'scan', 'examples/samples/scan-fixtures/buggy-billing.ts', '--strict']); if (r.status === 0) process.exit(1);"
-      - run: node --input-type=module -e "import { execFileSync } from 'node:child_process'; const out = execFileSync(process.execPath, ['dist/cli.js', 'scan', 'examples/samples/scan-fixtures/buggy-billing.ts', '--format', 'sarif'], { encoding: 'utf8' }); const s = JSON.parse(out); if (s.version !== '2.1.0' || s.runs?.[0]?.tool?.driver?.rules?.length !== 10) process.exit(1);"
+      - run: node dist/cli.js scan recipes --strict
+      - name: Verify scan --strict fails on buggy fixture
+        run: |
+          node --input-type=module -e "import { spawnSync } from 'node:child_process'; const r = spawnSync(process.execPath, ['dist/cli.js', 'scan', 'examples/samples/scan-fixtures/buggy-billing.ts', '--strict']); if (r.status === 0) process.exit(1);"
+      - name: Verify scan emits valid SARIF 2.1.0 with 10 rules
+        run: |
+          node --input-type=module -e "import { execFileSync } from 'node:child_process'; const out = execFileSync(process.execPath, ['dist/cli.js', 'scan', 'examples/samples/scan-fixtures/buggy-billing.ts', '--format', 'sarif'], { encoding: 'utf8' }); const s = JSON.parse(out); if (s.version !== '2.1.0' || s.runs?.[0]?.tool?.driver?.rules?.length !== 10) process.exit(1);"

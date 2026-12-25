@@ -79,7 +79,7 @@ describe("Multi-registry distribution metadata & maintainer standards", () => {
   });
 
   it("validates server.json Official MCP Registry schema fields & description length <= 100", () => {
-    expect(serverJson.$schema).toBe("https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json");
+    expect(serverJson.$schema).toBe("https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json");
     expect(serverJson.description.length).toBeGreaterThan(10);
     expect(serverJson.description.length).toBeLessThanOrEqual(100);
     expect(serverJson.repository.source).toBe("github");

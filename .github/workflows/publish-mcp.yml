@@ -1,0 +1,66 @@
+name: Publish to Official MCP Registry
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  publish-mcp:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      MCP_PUBLISHER_VERSION: "v1.8.42"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify package.json and server.json version parity
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const srv = JSON.parse(fs.readFileSync("server.json", "utf8"));
+            if (pkg.mcpName !== srv.name) {
+              throw new Error(`mcpName (${pkg.mcpName}) !== server.json name (${srv.name})`);
+            }
+            if (pkg.version !== srv.version || srv.packages?.[0]?.version !== pkg.version) {
+              throw new Error(`Version mismatch: package.json=${pkg.version}, server.json=${srv.version}, packages[0]=${srv.packages?.[0]?.version}`);
+            }
+            if (srv.packages?.[0]?.identifier !== pkg.name) {
+              throw new Error(`Package identifier mismatch: ${srv.packages?.[0]?.identifier} !== ${pkg.name}`);
+            }
+            console.log(`Parity verified: ${srv.name}@${srv.version} (${pkg.name})`);
+          '
+
+      - name: Install Cosign for Sigstore verification
+        uses: sigstore/cosign-installer@v3
+
+      - name: Download and Sigstore-verify pinned mcp-publisher
+        run: |
+          set -euo pipefail
+          BASE_URL="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          ARCHIVE="mcp-publisher_linux_amd64.tar.gz"
+          BUNDLE="${ARCHIVE}.sigstore.json"
+          curl -fsSLO "${BASE_URL}/${ARCHIVE}"
+          curl -fsSLO "${BASE_URL}/${BUNDLE}"
+          cosign verify-blob \
+            --bundle "${BUNDLE}" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "${ARCHIVE}"
+          tar -xzf "${ARCHIVE}" mcp-publisher
+          chmod +x mcp-publisher
+          rm -f "${ARCHIVE}" "${BUNDLE}"
+
+      - name: Validate server.json
+        run: ./mcp-publisher validate
+
+      - name: Authenticate via GitHub Actions OIDC and publish
+        run: |
+          set -euo pipefail
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

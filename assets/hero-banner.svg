@@ -40,7 +40,7 @@
 
   <!-- Bottom feature strip -->
   <g transform="translate(56, 304)">
-    <text x="0" y="18" fill="#D8CBB3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600">0 Runtime Deps · 10-Tool MCP · 10 Agent Skills · Local Studio · Code Scanner · MIT</text>
+    <text x="0" y="18" fill="#D8CBB3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600">0 Runtime Deps · 12-Tool MCP · 10 Agent Skills · Safe Auto-Fix · Local Studio · MIT</text>
     <text x="1168" y="18" text-anchor="end" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">npx -y @suranyx/ledger-core init-agent</text>
   </g>
 </svg>

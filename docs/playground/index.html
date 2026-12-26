@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>@suranyx/ledger-core — 5-Tab Pure-BigInt Financial Studio</title>
+  <title>@suranyx/ledger-core — 6-Tab Pure-BigInt Financial Studio</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B0E14'/%3E%3Crect x='14' y='18' width='22' height='7' rx='2' fill='%23F8FAFC'/%3E%3Crect x='28' y='39' width='22' height='7' rx='2' fill='%23F8FAFC'/%3E%3Crect x='14' y='29' width='36' height='6' rx='2' fill='%23D8CBB3'/%3E%3Ccircle cx='48' cy='21.5' r='3.5' fill='%2322C55E'/%3E%3Ccircle cx='16' cy='42.5' r='3.5' fill='%23D8CBB3'/%3E%3C/svg%3E" />
   <style>
     :root, [data-theme="dark"] {
@@ -316,6 +316,38 @@
       overflow-wrap: anywhere;
     }
     footer a { color: var(--champagne); text-decoration: underline; text-underline-offset: 3px; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+      gap: 10px;
+      margin-top: 12px;
+      min-width: 0;
+    }
+    .kpi {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      min-width: 0;
+    }
+    .kpi .lbl { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi .val { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14.5px; font-weight: 700; margin-top: 4px; overflow-wrap: anywhere; }
+    .diff-box {
+      margin-top: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      padding: 8px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      line-height: 1.45;
+      max-width: 100%;
+    }
+    .diff-line { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1px 6px; border-radius: 3px; }
+    .diff-add { background: var(--green-bg); color: var(--green); }
+    .diff-del { background: var(--red-bg); color: var(--red); }
+    .diff-hdr { color: var(--champagne); font-weight: 700; }
     @media (max-width: 480px) {
       .wrap { padding: 16px 12px 42px; }
       .card { padding: 13px; }
@@ -339,11 +371,11 @@
         </svg>
         <div>
           <h1>@suranyx/ledger-core</h1>
-          <p class="sub">Zero-CDN, zero-backend 5-tab browser studio — pure BigInt, FIN-001..010 scanner, AI guardrail, DDE shield &amp; tax/VAT lab.</p>
+          <p class="sub">Zero-CDN, zero-backend 6-tab browser studio — pure BigInt, FIN-001..010 scanner &amp; auto-fix, AI guardrail, DDE shield, tax/VAT &amp; SaaS runway lab.</p>
         </div>
       </div>
       <div class="header-actions">
-        <span class="pill">0 Deps · 10-Tool MCP · 10 Skills</span>
+        <span class="pill">0 Deps · 12-Tool MCP · 10 Skills</span>
         <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme">Light Mode</button>
       </div>
     </header>
@@ -351,10 +383,11 @@
     <main>
     <div class="tabs" role="tablist" aria-label="Playground labs">
       <button id="tab-float" class="tab active" data-tab="float" type="button" role="tab" aria-selected="true" aria-controls="panel-float">1. Float vs BigInt</button>
-      <button id="tab-scanner" class="tab" data-tab="scanner" type="button" role="tab" aria-selected="false" aria-controls="panel-scanner">2. Code Scanner</button>
+      <button id="tab-scanner" class="tab" data-tab="scanner" type="button" role="tab" aria-selected="false" aria-controls="panel-scanner">2. Code Scanner &amp; Auto-Fix</button>
       <button id="tab-guardrail" class="tab" data-tab="guardrail" type="button" role="tab" aria-selected="false" aria-controls="panel-guardrail">3. AI Guardrail</button>
       <button id="tab-dde" class="tab" data-tab="dde" type="button" role="tab" aria-selected="false" aria-controls="panel-dde">4. DDE Neutralizer</button>
       <button id="tab-tax" class="tab" data-tab="tax" type="button" role="tab" aria-selected="false" aria-controls="panel-tax">5. Global Tax &amp; VAT</button>
+      <button id="tab-metrics" class="tab" data-tab="metrics" type="button" role="tab" aria-selected="false" aria-controls="panel-metrics">6. SaaS Runway &amp; MRR</button>
     </div>
 
     <!-- TAB 1: Float vs BigInt + money().allocate() -->
@@ -402,11 +435,14 @@
       <textarea id="scan-input" style="min-height:150px;"></textarea>
       <div class="btn-row">
         <button id="btn-scan-run" class="action-btn primary" type="button">Scan Source Code</button>
+        <button id="btn-scan-autofix" class="action-btn" type="button">Preview Safe Auto-Fix Diff</button>
         <button id="btn-scan-buggy" class="preset" type="button">Load Buggy Billing Sample</button>
         <button id="btn-scan-clean" class="preset" type="button">Load Clean BigInt Sample</button>
       </div>
       <div id="out-scan-banner" class="status-banner"></div>
-      <div id="out-scan-findings" class="finding-list"></div>
+      <div id="out-scan-autofix-status" class="status-banner hidden"></div>
+      <div id="out-scan-autofix-diff" class="diff-box hidden"></div>
+      <div id="out-scan-findings" class="finding-list" style="margin-top:10px;"></div>
     </section>
 
     <!-- TAB 3: AI Agent Financial Guardrail -->
@@ -528,6 +564,53 @@ Regular Vendor Payment
         </div>
       </div>
     </section>
+
+    <!-- TAB 6: Pure-BigInt SaaS Runway & MRR Lab -->
+    <section id="panel-metrics" class="card hidden" role="tabpanel" aria-labelledby="tab-metrics">
+      <p class="note" style="margin:0 0 12px;">Zero float drift, zero division-by-zero crashes. Pure-<code>BigInt</code> Cash Runway, Burn Multiple, Ending MRR/ARR, NRR, GRR (capped at <code>100.00%</code>), Churn &amp; Quick Ratio (<code>INFINITE</code> on zero churn).</p>
+      <div class="btn-row">
+        <button id="btn-pg-m-healthy" class="preset" type="button">Healthy Growth</button>
+        <button id="btn-pg-m-alive" class="preset" type="button">Default Alive</button>
+        <button id="btn-pg-m-critical" class="preset" type="button">Critical Runway</button>
+        <button id="btn-pg-m-run" class="action-btn primary" type="button">Calculate Metrics</button>
+      </div>
+      <div class="grid2">
+        <div>
+          <label for="pg-m-cash">Cash Balance (USD)</label>
+          <input id="pg-m-cash" type="text" inputmode="decimal" value="500000" />
+        </div>
+        <div>
+          <label for="pg-m-burn">Monthly Gross Burn (USD)</label>
+          <input id="pg-m-burn" type="text" inputmode="decimal" value="45000" />
+        </div>
+        <div>
+          <label for="pg-m-rev">Monthly Revenue (USD)</label>
+          <input id="pg-m-rev" type="text" inputmode="decimal" value="15000" />
+        </div>
+        <div>
+          <label for="pg-m-start">Starting MRR (USD)</label>
+          <input id="pg-m-start" type="text" inputmode="decimal" value="100000" />
+        </div>
+        <div>
+          <label for="pg-m-new">New MRR (USD)</label>
+          <input id="pg-m-new" type="text" inputmode="decimal" value="12000" />
+        </div>
+        <div>
+          <label for="pg-m-exp">Expansion MRR (USD)</label>
+          <input id="pg-m-exp" type="text" inputmode="decimal" value="18000" />
+        </div>
+        <div>
+          <label for="pg-m-con">Contraction MRR (USD)</label>
+          <input id="pg-m-con" type="text" inputmode="decimal" value="2000" />
+        </div>
+        <div>
+          <label for="pg-m-churn">Churned MRR (USD)</label>
+          <input id="pg-m-churn" type="text" inputmode="decimal" value="3000" />
+        </div>
+      </div>
+      <div id="out-pg-m-banner" class="status-banner" style="margin-top:12px;"></div>
+      <div id="out-pg-m-kpis" class="kpi-grid"></div>
+    </section>
     </main>
 
     <footer>
@@ -573,8 +656,8 @@ Regular Vendor Payment
       themeBtn.textContent = next === 'light' ? 'Dark Mode' : 'Light Mode';
     });
 
-    // Main Lab Tabs (5 tabs)
-    const TAB_KEYS = ['float', 'scanner', 'guardrail', 'dde', 'tax'];
+    // Main Lab Tabs (6 tabs)
+    const TAB_KEYS = ['float', 'scanner', 'guardrail', 'dde', 'tax', 'metrics'];
     document.querySelectorAll('.tab').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab').forEach((b) => {
@@ -815,8 +898,72 @@ Regular Vendor Payment
     });
     document.getElementById('btn-scan-clean').addEventListener('click', () => {
       document.getElementById('scan-input').value = CLEAN_SAMPLE;
+      document.getElementById('out-scan-autofix-status').classList.add('hidden');
+      document.getElementById('out-scan-autofix-diff').classList.add('hidden');
       runScanner();
     });
+
+    function runAutoFixPreview() {
+      const source = document.getElementById('scan-input').value;
+      const lines = source.split(/\r?\n/);
+      const diffRows = [];
+      let applied = 0;
+      const sqlRe = /\b([A-Za-z_]\w*(?:amount|price|balance|fee|tax|total|debit|credit|salary|revenue)\w*)\s+(DOUBLE\s+PRECISION|DOUBLE|FLOAT\d*|REAL)\b/gi;
+      const parseFloatRe = /\bparseFloat\(\s*([A-Za-z_$][\w$.[\]]*)\s*\)/g;
+      const csvTplRe = /(`[^`]*\$\{[^}]+\}[^`]*,[^`]*`)/g;
+      const jsonStrRe = /\bJSON\.stringify\(\s*([^,)]+)\s*\)/g;
+
+      lines.forEach((orig, i) => {
+        if (orig.trim().startsWith('//') || orig.trim().startsWith('--')) return;
+        let next = orig;
+        let lineFixed = false;
+        next = next.replace(sqlRe, (_m, col) => { applied++; lineFixed = true; return `${col} BIGINT`; });
+        next = next.replace(parseFloatRe, (_m, expr) => { applied++; lineFixed = true; return `parseDecimalToMinorUnits(String(${expr}), "USD").amountMinor`; });
+        if (/\b(?:csv|row|line)\w*/i.test(next) && !/sanitizeCsvTextCell/.test(next)) {
+          next = next.replace(csvTplRe, (tpl) => {
+            applied++;
+            lineFixed = true;
+            return tpl.replace(/\$\{([^}]+)\}/g, (_x, expr) => `\${sanitizeCsvTextCell(String(${expr}))}`);
+          });
+        }
+        if (/(?:Minor|Paise|Cents|Pence|\d+n)/.test(next) && !/typeof v ===/.test(next)) {
+          next = next.replace(jsonStrRe, (_m, expr) => {
+            applied++;
+            lineFixed = true;
+            return `JSON.stringify(${expr}, (_k, v) => (typeof v === "bigint" ? v.toString() : v))`;
+          });
+        }
+        if (lineFixed && next !== orig) {
+          diffRows.push({ kind: 'hdr', text: `@@ -${i + 1},1 +${i + 1},1 @@` });
+          diffRows.push({ kind: 'del', text: `- ${orig}` });
+          diffRows.push({ kind: 'add', text: `+ ${next}` });
+        }
+      });
+
+      const statusEl = document.getElementById('out-scan-autofix-status');
+      const diffEl = document.getElementById('out-scan-autofix-diff');
+      statusEl.classList.remove('hidden');
+      diffEl.classList.remove('hidden');
+      diffEl.textContent = '';
+      if (applied === 0) {
+        statusEl.className = 'status-banner warn';
+        statusEl.textContent = 'Auto-Fix Preview: 0 safe single-line codemods matched (review manual FIN-001/003/005/006/009/010 findings).';
+        const d = document.createElement('div');
+        d.className = 'diff-line';
+        d.textContent = 'No provably safe codemod applicable to this snippet.';
+        diffEl.appendChild(d);
+        return;
+      }
+      statusEl.className = 'status-banner pass';
+      statusEl.textContent = `Auto-Fix Preview: ${applied} safe codemod(s) ready (FIN-004 / FIN-002 / FIN-007 / FIN-008) — manual rules left untouched.`;
+      [{ kind: 'hdr', text: '--- a/snippet' }, { kind: 'hdr', text: '+++ b/snippet' }, ...diffRows].forEach((row) => {
+        const div = document.createElement('div');
+        div.className = `diff-line ${row.kind === 'add' ? 'diff-add' : row.kind === 'del' ? 'diff-del' : 'diff-hdr'}`;
+        div.textContent = row.text;
+        diffEl.appendChild(div);
+      });
+    }
+    document.getElementById('btn-scan-autofix').addEventListener('click', runAutoFixPreview);
     runScanner();
 
     // 3. AI Agent Financial Guardrail
@@ -1049,6 +1196,111 @@ Regular Vendor Payment
     document.getElementById('tax-rev').addEventListener('input', runTax);
     document.getElementById('tax-exp').addEventListener('input', runTax);
     runTax();
+
+    // 6. Pure-BigInt SaaS Runway & MRR Lab
+    function parsePgMinor(id, allowNeg) {
+      const raw = String(document.getElementById(id).value || '0').replace(/[$,\s]/g, '');
+      const m = /^([+-])?(\d+)(?:\.(\d{1,2}))?$/.exec(raw);
+      if (!m) return 0n;
+      if (m[1] === '-' && !allowNeg) return 0n;
+      const sign = m[1] === '-' ? -1n : 1n;
+      return sign * (BigInt(m[2]) * 100n + BigInt((m[3] || '').padEnd(2, '0')));
+    }
+    function fmtSignedPctBps(bps) {
+      const neg = bps < 0n;
+      const a = neg ? -bps : bps;
+      return `${neg ? '-' : ''}${(a / 100n).toString()}.${(a % 100n).toString().padStart(2, '0')}%`;
+    }
+    function runPgMetrics() {
+      const cash = parsePgMinor('pg-m-cash', true);
+      const grossBurn = parsePgMinor('pg-m-burn', false);
+      const rev = parsePgMinor('pg-m-rev', false);
+      const sMrr = parsePgMinor('pg-m-start', false);
+      const nMrr = parsePgMinor('pg-m-new', false);
+      const eMrr = parsePgMinor('pg-m-exp', false);
+      const cMrr = parsePgMinor('pg-m-con', false);
+      const chMrr = parsePgMinor('pg-m-churn', false);
+
+      const endingMrr = sMrr + nMrr + eMrr - cMrr - chMrr;
+      const netNewMrr = endingMrr - sMrr;
+      const endingArr = endingMrr * 12n;
+      const netNewArr = netNewMrr * 12n;
+      const nrrBps = sMrr > 0n ? divHalfUp((sMrr + eMrr - cMrr - chMrr) * 10000n, sMrr) : null;
+      let grrBps = sMrr > 0n ? divHalfUp((sMrr - cMrr - chMrr) * 10000n, sMrr) : null;
+      if (grrBps !== null) {
+        if (grrBps > 10000n) grrBps = 10000n;
+        if (grrBps < 0n) grrBps = 0n;
+      }
+      const churnBps = sMrr > 0n ? divHalfUp(chMrr * 10000n, sMrr) : null;
+      const growth = nMrr + eMrr;
+      const loss = cMrr + chMrr;
+      const quickRatio = loss > 0n
+        ? (() => { const s = divHalfUp(growth * 100n, loss); return `${(s / 100n).toString()}.${(s % 100n).toString().padStart(2, '0')}x`; })()
+        : (growth > 0n ? 'INFINITE' : 'N/A');
+
+      const netBurn = grossBurn - rev;
+      let status, runwayLabel, bannerCls, burnMult = 'N/A';
+      if (netBurn <= 0n) {
+        status = 'DEFAULT_ALIVE';
+        runwayLabel = 'Default Alive (Cash-Flow Positive)';
+        bannerCls = 'pass';
+      } else if (cash <= 0n) {
+        status = 'DEPLETED';
+        runwayLabel = '0.0 months (Depleted)';
+        bannerCls = 'fail';
+      } else {
+        const m10 = divHalfUp(cash * 10n, netBurn);
+        status = m10 < 60n ? 'CRITICAL' : m10 < 120n ? 'CAUTION' : 'HEALTHY';
+        runwayLabel = `${(m10 / 10n).toString()}.${(m10 % 10n).toString()} months`;
+        bannerCls = status === 'HEALTHY' ? 'pass' : status === 'CAUTION' ? 'warn' : 'fail';
+        if (netNewArr > 0n) {
+          const bm = divHalfUp(netBurn * 12n * 100n, netNewArr);
+          burnMult = `${(bm / 100n).toString()}.${(bm % 100n).toString().padStart(2, '0')}x`;
+        }
+      }
+
+      const banner = document.getElementById('out-pg-m-banner');
+      banner.className = `status-banner ${bannerCls}`;
+      banner.textContent = `${status} — Runway: ${runwayLabel} · Burn Multiple: ${burnMult}`;
+
+      const kpis = document.getElementById('out-pg-m-kpis');
+      kpis.textContent = '';
+      [
+        ['Status', status],
+        ['Cash Runway', runwayLabel],
+        ['Net Burn / Mo', netBurn <= 0n ? `${fmtMinor('$', -netBurn)} surplus` : fmtMinor('$', netBurn)],
+        ['Burn Multiple', burnMult],
+        ['Ending MRR', fmtMinor('$', endingMrr)],
+        ['Ending ARR', fmtMinor('$', endingArr)],
+        ['NRR', nrrBps !== null ? fmtSignedPctBps(nrrBps) : 'N/A'],
+        ['GRR (cap 100%)', grrBps !== null ? fmtSignedPctBps(grrBps) : 'N/A'],
+        ['Gross MRR Churn', churnBps !== null ? fmtSignedPctBps(churnBps) : 'N/A'],
+        ['Quick Ratio', quickRatio],
+      ].forEach(([lbl, val]) => {
+        const card = document.createElement('div');
+        card.className = 'kpi';
+        const l = document.createElement('div'); l.className = 'lbl'; l.textContent = lbl;
+        const v = document.createElement('div'); v.className = 'val'; v.textContent = val;
+        card.appendChild(l); card.appendChild(v);
+        kpis.appendChild(card);
+      });
+    }
+    const setPgPreset = (p) => {
+      document.getElementById('pg-m-cash').value = p.cash;
+      document.getElementById('pg-m-burn').value = p.burn;
+      document.getElementById('pg-m-rev').value = p.rev;
+      document.getElementById('pg-m-start').value = p.start;
+      document.getElementById('pg-m-new').value = p.newM;
+      document.getElementById('pg-m-exp').value = p.exp;
+      document.getElementById('pg-m-con').value = p.con;
+      document.getElementById('pg-m-churn').value = p.churn;
+      runPgMetrics();
+    };
+    document.getElementById('btn-pg-m-healthy').addEventListener('click', () => setPgPreset({ cash: '500000', burn: '45000', rev: '15000', start: '100000', newM: '12000', exp: '18000', con: '2000', churn: '3000' }));
+    document.getElementById('btn-pg-m-alive').addEventListener('click', () => setPgPreset({ cash: '250000', burn: '18000', rev: '32000', start: '28000', newM: '4000', exp: '2500', con: '0', churn: '0' }));
+    document.getElementById('btn-pg-m-critical').addEventListener('click', () => setPgPreset({ cash: '180000', burn: '65000', rev: '20000', start: '20000', newM: '2000', exp: '1000', con: '1500', churn: '3500' }));
+    document.getElementById('btn-pg-m-run').addEventListener('click', runPgMetrics);
+    runPgMetrics();
   </script>
 </body>
 </html>

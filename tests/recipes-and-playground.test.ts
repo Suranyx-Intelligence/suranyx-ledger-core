@@ -13,6 +13,7 @@ function readText(rel: string): string {
 const EXPECTED_RECIPES = [
   "stripe-proration-and-marketplace-split.ts",
   "ai-refund-agent-guardrail.ts",
+  "saas-runway-and-qbo-xero-export.ts",
   "immutable-ledger-postgres.sql",
   "immutable-ledger-sqlite.sql",
 ] as const;
@@ -23,6 +24,7 @@ const ALL_SUBPATHS = [
   "./scan",
   "./money",
   "./ledger",
+  "./metrics",
   "./ai",
   "./check",
   "./global",
@@ -50,7 +52,7 @@ describe("Production starter recipes (recipes/) dogfood gate", () => {
       content: readText(`recipes/${name}`),
     }));
     const report = scanFinancialFiles(inputs);
-    expect(report.filesScanned).toBe(4);
+    expect(report.filesScanned).toBe(5);
     expect(report.totalFindings, JSON.stringify(report.findings, null, 2)).toBe(0);
     expect(report.errorCount).toBe(0);
     expect(report.warningCount).toBe(0);
@@ -67,7 +69,7 @@ describe("Production starter recipes (recipes/) dogfood gate", () => {
     expect(text).not.toMatch(/\bprivate\s+beta\b|\bearly\s+beta\b|\bfree\s+beta\b/i);
   });
 
-  it("documents all 4 recipes in recipes/README.md", () => {
+  it("documents all 5 recipes in recipes/README.md", () => {
     const md = readText("recipes/README.md");
     for (const name of EXPECTED_RECIPES) {
       expect(md).toContain(name);
@@ -130,6 +132,7 @@ describe("Reproducible benchmarks & lean npm files lock", () => {
     expect(md).toContain("SHA-256 Ledger & Statements");
     expect(md).toContain("Statement Auditor (`check`)");
     expect(md).toContain("Code Bug Scanner (`scan`)");
+    expect(md).toContain("Metrics, QBO/Xero & HTML Certs");
     expect(md).toContain("O(N)` 3-Way Reconciler");
     expect(md).toContain("38016.00");
     expect(md).toContain("3.4800000002");
@@ -140,10 +143,12 @@ describe("Reproducible benchmarks & lean npm files lock", () => {
     expect(runner).toContain("HashChainedLedger");
     expect(runner).toContain("auditFinancialFileContent");
     expect(runner).toContain("scanFinancialFiles");
+    expect(runner).toContain("calculateCashRunway");
+    expect(runner).toContain("exportLedgerToQuickBooksIif");
   });
 });
 
-describe("Upgraded 5-tab zero-backend browser studio (docs/playground/index.html)", () => {
+describe("Upgraded 6-tab zero-backend browser studio (docs/playground/index.html)", () => {
   const html = readText("docs/playground/index.html");
 
   it("ships inline SVG favicon, zero external CDN/script/font assets, and zero browser persistence", () => {
@@ -154,8 +159,8 @@ describe("Upgraded 5-tab zero-backend browser studio (docs/playground/index.html
     expect(html).toContain("function escapeHtml(");
   });
 
-  it("includes all 5 interactive tabs, 4 global tax regions, allocate() widget, and theme toggle", () => {
-    for (const tab of ["float", "scanner", "guardrail", "dde", "tax"]) {
+  it("includes all 6 interactive tabs, 4 global tax regions, auto-fix preview, SaaS runway, and theme toggle", () => {
+    for (const tab of ["float", "scanner", "guardrail", "dde", "tax", "metrics"]) {
       expect(html).toContain(`data-tab="${tab}"`);
       expect(html).toContain(`id="panel-${tab}"`);
     }
@@ -164,8 +169,12 @@ describe("Upgraded 5-tab zero-backend browser studio (docs/playground/index.html
       expect(html).toContain(`id="reg-${region}"`);
     }
     expect(html).toContain('id="alloc-amount"');
+    expect(html).toContain('id="btn-scan-autofix"');
+    expect(html).toContain('id="btn-pg-m-healthy"');
+    expect(html).toContain('id="btn-pg-m-alive"');
+    expect(html).toContain('id="btn-pg-m-critical"');
     expect(html).toContain('id="theme-toggle"');
-    expect(html).toContain("10-Tool MCP · 10 Skills");
+    expect(html).toContain("12-Tool MCP · 10 Skills");
   });
 
   it("enforces mobile overflow hardening and zero personal/Beta leaks", () => {
@@ -180,11 +189,13 @@ describe("Upgraded 5-tab zero-backend browser studio (docs/playground/index.html
 describe("README.md & synced brand SVGs (assets/)", () => {
   const readme = readText("README.md");
 
-  it("surfaces all 4 instant zero-install commands and comparison table above the fold", () => {
-    expect(readme).toContain("npx -y @suranyx/ledger-core scan . --strict");
+  it("surfaces all 5 instant zero-install commands and comparison table above the fold", () => {
+    expect(readme).toContain("npx -y @suranyx/ledger-core scan . --fix-dry-run");
+    expect(readme).toContain("npx -y @suranyx/ledger-core init-hooks");
     expect(readme).toContain("npx -y @suranyx/ledger-core studio");
-    expect(readme).toContain("npx -y @suranyx/ledger-core check ./stripe-payouts.csv --strict");
-    expect(readme).toContain("npx -y @suranyx/ledger-core init-agent");
+    expect(readme).toContain("npx -y @suranyx/ledger-core check ./stripe-payouts.csv --strict --report audit.html");
+    expect(readme).toContain("npx -y @suranyx/ledger-core metrics --cash 500000 --burn 45000 --revenue 15000");
+    expect(readme).toContain("npx -y @suranyx/ledger-core init-agent --with-skills --with-claude-hooks");
     expect(readme).toContain("npx skills add Suranyx-Intelligence/suranyx-ledger-core");
     expect(readme).toContain("Dinero.js");
     expect(readme).toContain("github/codeql-action/upload-sarif@v3");
@@ -192,7 +203,7 @@ describe("README.md & synced brand SVGs (assets/)", () => {
     expect(readme).toContain("recipes/README.md");
   });
 
-  it("documents all 10 ESM subpaths and all 10 MIT Agent Skills", () => {
+  it("documents all 11 ESM subpaths and all 10 MIT Agent Skills", () => {
     for (const sub of ALL_SUBPATHS) {
       const label = sub === "." ? "`@suranyx/ledger-core`" : `\`@suranyx/ledger-core/${sub.slice(2)}\``;
       expect(readme).toContain(label);
@@ -203,11 +214,11 @@ describe("README.md & synced brand SVGs (assets/)", () => {
   });
 
   it.each(["assets/hero-banner.svg", "assets/social-preview.svg", "assets/terminal-demo.svg"])(
-    "keeps %s synced to the 10-tool / 10-skill / Studio / Scanner stack",
+    "keeps %s synced to the 12-tool / 10-skill / Safe Auto-Fix / Studio stack",
     (rel) => {
       const svg = readText(rel);
       expect(svg).toContain("<svg");
-      expect(svg).not.toContain("9-Tool MCP");
+      expect(svg).not.toMatch(/\b(?:7|8|9|10|11)-Tool MCP\b/i);
       expect(svg).not.toContain("4 Agent Skills");
       expect(svg).not.toContain("4 Skills");
       expect(svg).not.toContain("444 Tests");
@@ -241,23 +252,24 @@ describe("README.md & synced brand SVGs (assets/)", () => {
     expect(rm).toContain("₹2,999/mo");
     expect(rm).toContain("7-Day No-Card Trial");
     expect(rm).not.toMatch(/\bprivate\s+beta\b|\bearly\s+beta\b|\bfree\s+beta\b/i);
+    expect(rm).not.toMatch(/\b(?:7|8|9|10|11)-tool\b/i);
   });
 
-  it("keeps README scan snippet, wordmark SVGs, and Playground a11y landmarks aligned with v0.3.0", () => {
+  it("keeps README scan snippet, wordmark SVGs, and 6-tab Playground a11y landmarks aligned", () => {
     const rm = readText("README.md");
     expect(rm).toContain("scanFinancialFiles([{ filePath: \"billing.ts\"");
     expect(rm).not.toContain('scanFinancialSource("billing.ts"');
 
     for (const rel of ["assets/logo-wordmark-dark.svg", "assets/logo-wordmark-light.svg"]) {
       const svg = readText(rel);
-      expect(svg).toContain("10-TOOL MCP");
-      expect(svg).not.toContain("7-TOOL MCP");
+      expect(svg).toContain("12-TOOL MCP");
+      expect(svg).not.toMatch(/\b(?:7|8|9|10|11)-TOOL MCP\b/);
     }
 
     const html = readText("docs/playground/index.html");
     expect(html).toContain("<main>");
     expect(html).toContain("</main>");
-    for (const tab of ["float", "scanner", "guardrail", "dde", "tax"]) {
+    for (const tab of ["float", "scanner", "guardrail", "dde", "tax", "metrics"]) {
       expect(html).toContain(`aria-controls="panel-${tab}"`);
       expect(html).toContain(`aria-labelledby="tab-${tab}"`);
     }

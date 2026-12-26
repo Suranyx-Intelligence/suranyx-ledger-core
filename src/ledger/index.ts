@@ -51,3 +51,13 @@ export {
   type TrialBalanceReport,
   type TrialBalanceRow,
 } from "./financialStatements.js";
+
+export {
+  AccountingExportError,
+  exportLedgerToQuickBooksIif,
+  exportLedgerToXeroManualJournalCsv,
+  type AccountingExportEntryLike,
+  type AccountingExportLineLike,
+  type QuickBooksIifExportOptions,
+  type XeroManualJournalCsvOptions,
+} from "./accountingExports.js";

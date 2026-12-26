@@ -170,35 +170,41 @@ describe("AI Agent Financial Guardrail Verifier (@suranyx/ledger-core/ai)", () =
   });
 });
 
-describe("Zero-dependency multi-provider AI tool adapters (10 tools)", () => {
-  it("keeps FINANCIAL_TOOL_SCHEMAS in exact 10-tool parity with MCP_TOOL_DEFINITIONS", () => {
-    expect(FINANCIAL_TOOL_SCHEMAS.length).toBe(10);
+describe("Zero-dependency multi-provider AI tool adapters (12 tools)", () => {
+  it("keeps FINANCIAL_TOOL_SCHEMAS in exact 12-tool parity with MCP_TOOL_DEFINITIONS", () => {
+    expect(FINANCIAL_TOOL_SCHEMAS.length).toBe(12);
     expect(FINANCIAL_TOOL_SCHEMAS.map((t) => t.name)).toEqual(
       MCP_TOOL_DEFINITIONS.map((t) => t.name)
     );
   });
 
-  it("compiles all 10 tools cleanly for OpenAI, Anthropic, Gemini, and Vercel AI SDK", async () => {
+  it("compiles all 12 tools cleanly for OpenAI, Anthropic, Gemini, and Vercel AI SDK", async () => {
     const openai = toOpenAITools();
-    expect(openai.length).toBe(10);
+    expect(openai.length).toBe(12);
     expect(openai[0]?.type).toBe("function");
     expect(openai[7]?.function.name).toBe("verify_agent_financial_output");
     expect(openai[8]?.function.name).toBe("audit_financial_file");
     expect(openai[9]?.function.name).toBe("scan_financial_code");
+    expect(openai[10]?.function.name).toBe("autofix_financial_code");
+    expect(openai[11]?.function.name).toBe("calculate_saas_metrics");
 
     const anthropic = toAnthropicTools();
-    expect(anthropic.length).toBe(10);
+    expect(anthropic.length).toBe(12);
     expect(anthropic[0]?.input_schema.type).toBe("object");
     expect(anthropic[8]?.name).toBe("audit_financial_file");
     expect(anthropic[9]?.name).toBe("scan_financial_code");
+    expect(anthropic[10]?.name).toBe("autofix_financial_code");
+    expect(anthropic[11]?.name).toBe("calculate_saas_metrics");
 
     const gemini = toGeminiTools();
     expect(gemini.length).toBe(1);
-    expect(gemini[0]?.functionDeclarations.length).toBe(10);
+    expect(gemini[0]?.functionDeclarations.length).toBe(12);
     expect(gemini[0]?.functionDeclarations[9]?.name).toBe("scan_financial_code");
+    expect(gemini[0]?.functionDeclarations[10]?.name).toBe("autofix_financial_code");
+    expect(gemini[0]?.functionDeclarations[11]?.name).toBe("calculate_saas_metrics");
 
     const vercel = toVercelAITools();
-    expect(Object.keys(vercel).length).toBe(10);
+    expect(Object.keys(vercel).length).toBe(12);
     const execOut = await vercel.verify_agent_financial_output!.execute({
       agentText: "Total is $10.01.",
       groundTruth: { total: "$10.00" },
@@ -233,6 +239,74 @@ describe("Zero-dependency multi-provider AI tool adapters (10 tools)", () => {
 
     expect(executeFinancialTool("scan_financial_code", { source: "" }).ok).toBe(false);
     expect(executeFinancialTool("scan_financial_code", { source: 42 }).ok).toBe(false);
+
+    const fixSql = await vercel.autofix_financial_code!.execute({
+      source: "CREATE TABLE t (amount DOUBLE PRECISION NOT NULL, latitude FLOAT);\n",
+      filePath: "t.sql",
+    });
+    expect(fixSql.ok).toBe(true);
+    const fixSqlData = fixSql.data as { changed: boolean; appliedCount: number; fixedSource: string; unifiedDiff: string; remainingFindingsCount: number };
+    expect(fixSqlData.changed).toBe(true);
+    expect(fixSqlData.appliedCount).toBe(1);
+    expect(fixSqlData.fixedSource).toContain("amount BIGINT NOT NULL");
+    expect(fixSqlData.fixedSource).toContain("latitude FLOAT");
+    expect(fixSqlData.unifiedDiff).toContain("--- a/t.sql");
+    expect(fixSqlData.remainingFindingsCount).toBe(0);
+
+    const fixTs = executeFinancialTool("autofix_financial_code", {
+      source: "const amount = parseFloat(rawAmount);\nconst csvLine = `${note},${amount}`;\nconst out = JSON.stringify({ amountMinor: 1n });\n",
+      filePath: "b.ts",
+    });
+    expect(fixTs.ok).toBe(true);
+    expect((fixTs.data as { appliedCount: number }).appliedCount).toBe(3);
+    expect((fixTs.data as { remainingFindingsCount: number }).remainingFindingsCount).toBe(0);
+
+    const fixOnly = executeFinancialTool("autofix_financial_code", {
+      source: "const amount = parseFloat(rawAmount);\nconst out = JSON.stringify({ amountMinor: 1n });\n",
+      filePath: "only.ts",
+      onlyRules: ["FIN-008"],
+    });
+    expect(fixOnly.ok).toBe(true);
+    expect((fixOnly.data as { appliedCount: number; manualFindingsCount: number }).appliedCount).toBe(1);
+    expect((fixOnly.data as { manualFindingsCount: number }).manualFindingsCount).toBe(1);
+
+    expect(executeFinancialTool("autofix_financial_code", { source: "" }).ok).toBe(false);
+    expect(executeFinancialTool("autofix_financial_code", { source: null }).ok).toBe(false);
+
+    const metricsRes = await vercel.calculate_saas_metrics!.execute({
+      currency: "USD",
+      cashBalance: "500000",
+      monthlyGrossBurn: "45000",
+      monthlyRevenue: "15000",
+      startingMrr: "100000",
+      newMrr: "10000",
+      expansionMrr: "15000",
+      contractionMrr: "2000",
+      churnedMrr: "3000",
+      subscriptions: [
+        { id: "s1", status: "active", amount: "1200.00", billingInterval: "annual" },
+        { id: "s2", status: "canceled", amount: "500.00", billingInterval: "monthly" },
+      ],
+    });
+    expect(metricsRes.ok).toBe(true);
+    const mData = metricsRes.data as {
+      mrr: { mrrMinor: string; excludedCount: number };
+      growth: { nrrBps: string; grrBps: string; quickRatioLabel: string };
+      runway: { status: string; runwayLabel: string; burnMultipleScaled100: string };
+    };
+    expect(mData.mrr.mrrMinor).toBe("10000");
+    expect(mData.mrr.excludedCount).toBe(1);
+    expect(mData.growth.nrrBps).toBe("11000");
+    expect(mData.growth.grrBps).toBe("9500");
+    expect(mData.growth.quickRatioLabel).toBe("5.00x");
+    expect(mData.runway.status).toBe("HEALTHY");
+    expect(mData.runway.runwayLabel).toBe("16.7 months");
+    expect(mData.runway.burnMultipleScaled100).toBe("150");
+
+    expect(executeFinancialTool("calculate_saas_metrics", {}).ok).toBe(false);
+    expect(executeFinancialTool("calculate_saas_metrics", { cashBalance: "1000" }).ok).toBe(false);
+    expect(executeFinancialTool("calculate_saas_metrics", { cashBalance: "1000", monthlyGrossBurn: "-5" }).ok).toBe(false);
+    expect(executeFinancialTool("calculate_saas_metrics", { currency: "MARS", cashBalance: "1", monthlyGrossBurn: "1" }).ok).toBe(false);
   });
 
   it("executes all 8 tools in browser-safe mode with SHA-256 parity to node:crypto", () => {

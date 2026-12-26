@@ -54,7 +54,7 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
     });
   });
 
-  it("lists all 10 deterministic financial tools with object schemas", () => {
+  it("lists all 12 deterministic financial tools with object schemas", () => {
     const res = handleMcpMessage({ jsonrpc: "2.0", id: 2, method: "tools/list" });
     const tools = (res?.result as { tools: typeof MCP_TOOL_DEFINITIONS }).tools;
     expect(tools.map((t) => t.name)).toEqual([
@@ -68,6 +68,8 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
       "verify_agent_financial_output",
       "audit_financial_file",
       "scan_financial_code",
+      "autofix_financial_code",
+      "calculate_saas_metrics",
     ]);
     for (const tool of tools) {
       expect(tool.inputSchema.type).toBe("object");
@@ -641,6 +643,32 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
           },
         },
       }),
+      JSON.stringify({
+        jsonrpc: "2.0",
+        id: 8,
+        method: "tools/call",
+        params: {
+          name: "autofix_financial_code",
+          arguments: {
+            source: "CREATE TABLE fees (amount FLOAT);\n",
+            filePath: "fees.sql",
+          },
+        },
+      }),
+      JSON.stringify({
+        jsonrpc: "2.0",
+        id: 9,
+        method: "tools/call",
+        params: {
+          name: "calculate_saas_metrics",
+          arguments: {
+            currency: "USD",
+            cashBalance: "500000",
+            monthlyGrossBurn: "45000",
+            monthlyRevenue: "15000",
+          },
+        },
+      }),
     ].join("\n") + "\n";
 
     const stdout = execFileSync(process.execPath, [CLI_PATH, "mcp"], {
@@ -649,18 +677,20 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
       timeout: 10_000,
     });
     const lines = stdout.trim().split(/\r?\n/);
-    // Notification produced zero output -> strictly 7 valid JSON-RPC lines
-    expect(lines.length).toBe(7);
+    // Notification produced zero output -> strictly 9 valid JSON-RPC lines
+    expect(lines.length).toBe(9);
     const parsed = lines.map((line) => JSON.parse(line) as { jsonrpc: string; id: number; result: Record<string, unknown> });
     expect(parsed.every((m) => m.jsonrpc === "2.0")).toBe(true);
     expect(parsed[0]?.id).toBe(1);
     expect(parsed[1]?.id).toBe(2);
-    expect((parsed[1]?.result.tools as unknown[]).length).toBe(10);
+    expect((parsed[1]?.result.tools as unknown[]).length).toBe(12);
     expect(parsed[2]?.id).toBe(3);
     expect(parsed[3]?.id).toBe(4);
     expect(parsed[4]?.id).toBe(5);
     expect(parsed[5]?.id).toBe(6);
     expect(parsed[6]?.id).toBe(7);
+    expect(parsed[7]?.id).toBe(8);
+    expect(parsed[8]?.id).toBe(9);
     const moneyText = JSON.parse(
       ((parsed[2]?.result.content as Array<{ text: string }>)[0]!).text
     ) as Record<string, unknown>;
@@ -685,5 +715,16 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
     ) as Record<string, unknown>;
     expect(scanText.passedStrict).toBe(false);
     expect((scanText.byRule as Record<string, number>)["FIN-001"]).toBe(1);
+    const fixText = JSON.parse(
+      ((parsed[7]?.result.content as Array<{ text: string }>)[0]!).text
+    ) as Record<string, unknown>;
+    expect(fixText.changed).toBe(true);
+    expect(fixText.appliedCount).toBe(1);
+    expect(String(fixText.fixedSource)).toContain("amount BIGINT");
+    const metricsText = JSON.parse(
+      ((parsed[8]?.result.content as Array<{ text: string }>)[0]!).text
+    ) as { runway: { status: string; runwayLabel: string } };
+    expect(metricsText.runway.status).toBe("HEALTHY");
+    expect(metricsText.runway.runwayLabel).toBe("16.7 months");
   });
 });

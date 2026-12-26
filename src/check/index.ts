@@ -21,3 +21,11 @@ export {
   type DuplicateChargeFinding,
   type FinancialFileAuditReport,
 } from "./fileAuditor.js";
+
+export {
+  generateCheckAuditCertificateHtml,
+  verifyAuditCertificateHtml,
+  type AuditCertificateOptions,
+  type AuditCertificateType,
+  type AuditCertificateVerificationResult,
+} from "../report/htmlAuditCertificate.js";

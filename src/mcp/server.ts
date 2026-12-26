@@ -292,6 +292,8 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
   FINANCIAL_TOOL_SCHEMAS.find((t) => t.name === "verify_agent_financial_output")!,
   FINANCIAL_TOOL_SCHEMAS.find((t) => t.name === "audit_financial_file")!,
   FINANCIAL_TOOL_SCHEMAS.find((t) => t.name === "scan_financial_code")!,
+  FINANCIAL_TOOL_SCHEMAS.find((t) => t.name === "autofix_financial_code")!,
+  FINANCIAL_TOOL_SCHEMAS.find((t) => t.name === "calculate_saas_metrics")!,
 ];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -899,6 +901,22 @@ export function handleMcpMessage(message: unknown): JsonRpcResponse | null {
               jsonrpc: "2.0",
               id,
               result: out.ok ? callToolText(out.data) : callToolError(out.error ?? "Code scan failed"),
+            };
+          }
+          case "autofix_financial_code": {
+            const out = executeFinancialTool("autofix_financial_code", args);
+            return {
+              jsonrpc: "2.0",
+              id,
+              result: out.ok ? callToolText(out.data) : callToolError(out.error ?? "Auto-fix failed"),
+            };
+          }
+          case "calculate_saas_metrics": {
+            const out = executeFinancialTool("calculate_saas_metrics", args);
+            return {
+              jsonrpc: "2.0",
+              id,
+              result: out.ok ? callToolText(out.data) : callToolError(out.error ?? "SaaS metrics calculation failed"),
             };
           }
           default:

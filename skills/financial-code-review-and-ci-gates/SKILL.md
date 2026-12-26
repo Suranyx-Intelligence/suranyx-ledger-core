@@ -17,8 +17,17 @@ Use this skill whenever you review financial pull requests, triage floating-poin
 ## CLI & GitHub Action Snippets
 
 ```bash
-# Scan repository strictly in CI
+# Scan repository strictly in CI or git-staged pre-commit hook
 npx -y @suranyx/ledger-core scan . --strict
+npx -y @suranyx/ledger-core scan --staged --strict
+
+# Preview or apply safe deterministic codemods (FIN-004, FIN-002, FIN-007, FIN-008)
+npx -y @suranyx/ledger-core scan . --fix-dry-run
+npx -y @suranyx/ledger-core scan . --fix
+
+# Install non-destructive pre-commit hook and universal agent guardrails
+npx -y @suranyx/ledger-core init-hooks
+npx -y @suranyx/ledger-core init-agent --agents all --with-skills --with-claude-hooks
 
 # Generate SARIF 2.1.0 report for GitHub Security Code Scanning
 npx -y @suranyx/ledger-core scan . --format sarif > suranyx-scan.sarif

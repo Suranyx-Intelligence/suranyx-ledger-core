@@ -26,3 +26,23 @@ export {
   formatScanReportSarif,
   formatScanReportText,
 } from "./formatters.js";
+
+export {
+  autoFixFinancialFiles,
+  autoFixFinancialSource,
+  formatUnifiedDiff,
+  type AutoFixAppliedChange,
+  type AutoFixBatchResult,
+  type AutoFixFileResult,
+  type AutoFixOptions,
+  type AutoFixSourceInput,
+  type SupportedCurrencyCode,
+} from "./autoFixer.js";
+
+export {
+  generateScanAuditCertificateHtml,
+  verifyAuditCertificateHtml,
+  type AuditCertificateOptions,
+  type AuditCertificateType,
+  type AuditCertificateVerificationResult,
+} from "../report/htmlAuditCertificate.js";

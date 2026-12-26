@@ -13,7 +13,7 @@
  *   suranyx-ledger reconcile --bank bank.csv [--books tally.xml] [--gst gstr2b.json] [--out audit.csv]
  */
 
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
@@ -34,6 +34,7 @@ import {
   formatAuditReportText,
 } from "./check/index.js";
 import {
+  autoFixFinancialFiles,
   formatScanReportJson,
   formatScanReportMarkdown,
   formatScanReportSarif,
@@ -43,6 +44,7 @@ import {
 } from "./scan/index.js";
 import { startStudioServer } from "./studio/index.js";
 import { InitAgentError, initAgentProject } from "./initAgent.js";
+import { InitHooksError, initGitHooks } from "./initHooks.js";
 import { LEDGER_CORE_VERSION } from "./index.js";
 import { parseCsvRowsLinear } from "./parsers/safeTextParsers.js";
 import { ingestFinancialDocument } from "./ingestFinancialDocument.js";
@@ -52,7 +54,18 @@ import {
   createMoneyMinor,
   formatMoneyMinorDisplay,
   formatMoneyMinorPlain,
+  parseDecimalToMinorUnits,
 } from "./cfir/moneyMinor.js";
+import {
+  calculateCashRunway,
+  calculateSaasGrowthMetrics,
+  type MetricsCurrencyCode,
+} from "./metrics/index.js";
+import {
+  generateCheckAuditCertificateHtml,
+  generateScanAuditCertificateHtml,
+  verifyAuditCertificateHtml,
+} from "./report/index.js";
 import { makeProvenanceEnvelope } from "./cfir/provenance.js";
 import type { CanonicalIngestionBundle } from "./cfir/types.js";
 import {
@@ -976,6 +989,7 @@ function runCheck(positionals: readonly string[], flags: Map<string, string>): v
   const report = auditFinancialFileContent(text, path.basename(absPath));
   const fmt = (flags.get("format") ?? "text").toLowerCase();
   const strict = flags.get("strict") === "true";
+  const reportOut = flags.get("report");
 
   if (fmt === "json") {
     console.log(JSON.stringify(report, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2));
@@ -983,6 +997,16 @@ function runCheck(positionals: readonly string[], flags: Map<string, string>): v
     console.log(formatAuditReportMarkdown(report));
   } else {
     console.log(formatAuditReportText(report));
+  }
+
+  if (reportOut) {
+    const absReport = path.resolve(reportOut);
+    fs.mkdirSync(path.dirname(absReport), { recursive: true });
+    const html = generateCheckAuditCertificateHtml(report);
+    fs.writeFileSync(absReport, html, "utf8");
+    const prefix = verifyAuditCertificateHtml(html).expectedSha256?.slice(0, 16) ?? "unknown";
+    const logFn = fmt === "json" ? console.error : console.log;
+    logFn(`Certificate written to ${absReport} (SHA-256: ${prefix}...)`);
   }
 
   if (strict && !report.passedStrict) {
@@ -1052,6 +1076,58 @@ function collectScanTargets(rootPath: string, maxFiles: number): ScanSourceFileI
   return out;
 }
 
+function collectStagedScanTargets(targetDir: string, maxFiles: number): {
+  readonly files: ScanSourceFileInput[];
+  readonly repoRoot: string;
+} {
+  let repoRoot = "";
+  try {
+    repoRoot = execFileSync("git", ["rev-parse", "--show-toplevel"], {
+      cwd: targetDir,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    }).trim();
+  } catch {
+    throw new Error(`Not inside a git repository: "${targetDir}". Run "git init" or omit --staged.`);
+  }
+
+  const rawBuf = execFileSync("git", ["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  const stagedRelPaths = rawBuf.split("\0").filter(Boolean).sort();
+  const out: ScanSourceFileInput[] = [];
+
+  for (const relRaw of stagedRelPaths) {
+    if (out.length >= maxFiles) break;
+    const relNorm = relRaw.replace(/\\/g, "/");
+    const segments = relNorm.split("/");
+    if (segments.some((s) => SCAN_SKIP_DIRS.has(s))) continue;
+    const lower = relNorm.toLowerCase();
+    if (lower.endsWith(".min.js") || lower.endsWith(".d.ts")) continue;
+    if (!SCAN_SUPPORTED_EXTS.has(path.extname(lower))) continue;
+
+    const absFile = path.resolve(repoRoot, relRaw);
+    let stat: fs.Stats;
+    try {
+      stat = fs.statSync(absFile);
+    } catch {
+      continue;
+    }
+    if (!stat.isFile() || stat.size > SCAN_MAX_FILE_BYTES) continue;
+
+    try {
+      const content = fs.readFileSync(absFile, "utf8");
+      out.push({ filePath: relNorm, content });
+    } catch {
+      continue;
+    }
+  }
+
+  return { files: out, repoRoot };
+}
+
 function runScan(positionals: readonly string[], flags: Map<string, string>): void {
   const targetArg = positionals[0] ?? flags.get("path") ?? ".";
   const absTarget = path.resolve(targetArg);
@@ -1068,10 +1144,149 @@ function runScan(positionals: readonly string[], flags: Map<string, string>): vo
     .map((s) => s.trim())
     .filter(Boolean);
 
-  const files = collectScanTargets(absTarget, maxFiles);
-  const report = scanFinancialFiles(files, { ignoreRules });
+  const staged = flags.get("staged") === "true";
   const fmt = (flags.get("format") ?? "text").toLowerCase();
   const strict = flags.get("strict") === "true";
+  const applyFixRequested = flags.get("fix") === "true";
+  const dryRunFix = flags.get("fix-dry-run") === "true";
+  const applyFix = applyFixRequested && !dryRunFix;
+
+  if (applyFixRequested && dryRunFix) {
+    console.error("Note: both --fix and --fix-dry-run were passed; running --fix-dry-run safely (0 files written).");
+  }
+
+  let files: ScanSourceFileInput[];
+  let stagedRepoRoot: string | null = null;
+  if (staged) {
+    const stagedDir = fs.statSync(absTarget).isDirectory() ? absTarget : path.dirname(absTarget);
+    try {
+      const res = collectStagedScanTargets(stagedDir, maxFiles);
+      files = res.files;
+      stagedRepoRoot = res.repoRoot;
+    } catch (err) {
+      console.error(err instanceof Error ? err.message : String(err));
+      process.exitCode = 1;
+      return;
+    }
+    if (files.length === 0) {
+      if (fmt === "json") {
+        console.log(
+          JSON.stringify(
+            applyFix || dryRunFix
+              ? {
+                  mode: dryRunFix ? "fix-dry-run" : "fix",
+                  staged: true,
+                  filesScanned: 0,
+                  filesChanged: 0,
+                  totalAppliedFixes: 0,
+                  totalManualFindings: 0,
+                  results: [],
+                  combinedDiff: "",
+                }
+              : {
+                  filesScanned: 0,
+                  totalFindings: 0,
+                  errorCount: 0,
+                  warningCount: 0,
+                  suppressedCount: 0,
+                  passedStrict: true,
+                  byRule: {},
+                  findings: [],
+                },
+            null,
+            2
+          )
+        );
+      } else {
+        console.log("No staged financial source files to scan.");
+      }
+      return;
+    }
+  } else {
+    files = collectScanTargets(absTarget, maxFiles);
+  }
+
+  if (applyFix || dryRunFix) {
+    const isSingleFile = !staged && fs.statSync(absTarget).isFile();
+    const fixCurrency = flags.get("currency")?.trim().toUpperCase();
+    const batch = autoFixFinancialFiles(files, {
+      ignoreRules,
+      ...(fixCurrency ? { currency: fixCurrency as "USD" | "EUR" | "GBP" | "INR" | "AED" | "SGD" | "JPY" } : {}),
+    });
+
+    if (applyFix) {
+      for (const res of batch.results) {
+        if (!res.changed) continue;
+        const targetFile = stagedRepoRoot
+          ? path.resolve(stagedRepoRoot, res.filePath)
+          : isSingleFile
+            ? absTarget
+            : path.resolve(process.cwd(), res.filePath);
+        fs.writeFileSync(targetFile, res.fixedSource, "utf8");
+      }
+    }
+
+    const postErrorCount = batch.results.reduce(
+      (sum, r) => sum + r.remainingFindings.filter((f) => f.severity === "error").length,
+      0
+    );
+
+    if (fmt === "json") {
+      console.log(
+        JSON.stringify(
+          {
+            mode: dryRunFix ? "fix-dry-run" : "fix",
+            staged,
+            filesScanned: batch.filesScanned,
+            filesChanged: batch.filesChanged,
+            totalAppliedFixes: batch.totalAppliedFixes,
+            totalManualFindings: batch.totalManualFindings,
+            postErrorCount,
+            results: batch.results
+              .filter((r) => r.changed || r.manualFindings.length > 0)
+              .map((r) => ({
+                filePath: r.filePath,
+                changed: r.changed,
+                appliedCount: r.appliedCount,
+                appliedFixes: r.appliedFixes,
+                manualFindings: r.manualFindings,
+                skippedReasons: r.skippedReasons,
+                remainingFindingsCount: r.remainingFindings.length,
+                unifiedDiff: r.unifiedDiff,
+              })),
+            combinedDiff: batch.combinedDiff,
+          },
+          null,
+          2
+        )
+      );
+    } else {
+      const modeLabel = dryRunFix ? "DRY RUN (0 files written)" : "APPLIED";
+      console.log("====================================================================");
+      console.log(`@suranyx/ledger-core scan --${dryRunFix ? "fix-dry-run" : "fix"} (${modeLabel})`);
+      console.log("====================================================================");
+      console.log(
+        `Files scanned: ${batch.filesScanned} | changed: ${batch.filesChanged} | applied: ${batch.totalAppliedFixes} | manual: ${batch.totalManualFindings} | postErrors: ${postErrorCount}`
+      );
+      if (batch.combinedDiff) {
+        console.log("");
+        console.log(batch.combinedDiff.trimEnd());
+      }
+      for (const res of batch.results) {
+        for (const reason of res.skippedReasons) {
+          console.log(`  [MANUAL ${res.filePath}] ${reason}`);
+        }
+      }
+    }
+
+    if (strict && postErrorCount > 0) {
+      process.exitCode = 1;
+    }
+    return;
+  }
+
+  const report = scanFinancialFiles(files, { ignoreRules });
+  const reportOut = flags.get("report");
 
   if (fmt === "json") {
     console.log(formatScanReportJson(report));
@@ -1081,6 +1296,16 @@ function runScan(positionals: readonly string[], flags: Map<string, string>): vo
     console.log(formatScanReportSarif(report, LEDGER_CORE_VERSION));
   } else {
     console.log(formatScanReportText(report));
+  }
+
+  if (reportOut) {
+    const absReport = path.resolve(reportOut);
+    fs.mkdirSync(path.dirname(absReport), { recursive: true });
+    const html = generateScanAuditCertificateHtml(report);
+    fs.writeFileSync(absReport, html, "utf8");
+    const prefix = verifyAuditCertificateHtml(html).expectedSha256?.slice(0, 16) ?? "unknown";
+    const logFn = fmt === "json" || fmt === "sarif" ? console.error : console.log;
+    logFn(`Certificate written to ${absReport} (SHA-256: ${prefix}...)`);
   }
 
   if (strict && report.errorCount > 0) {
@@ -1158,9 +1383,11 @@ function runInitAgent(positionals: readonly string[], flags: Map<string, string>
   const dryRun = flags.get("dry-run") === "true";
   const force = flags.get("force") === "true";
   const asJson = flags.get("json") === "true";
+  const withSkills = flags.get("with-skills") === "true";
+  const withClaudeHooks = flags.get("with-claude-hooks") === "true";
 
   try {
-    const result = initAgentProject({ targetDir, agents, dryRun, force });
+    const result = initAgentProject({ targetDir, agents, withSkills, withClaudeHooks, dryRun, force });
     if (asJson) {
       console.log(JSON.stringify(result, null, 2));
       return;
@@ -1168,7 +1395,7 @@ function runInitAgent(positionals: readonly string[], flags: Map<string, string>
     console.log("====================================================================");
     console.log(`Suranyx Agent Setup (${dryRun ? "DRY RUN — 0 files written" : "APPLIED"})`);
     console.log(`Target : ${result.targetDir}`);
-    console.log(`Agents : ${result.agents.join(", ")}`);
+    console.log(`Agents : ${result.agents.join(", ")}${result.withSkills ? " + skills" : ""}${result.withClaudeHooks ? " + claude-hooks" : ""}`);
     console.log("====================================================================");
     for (const item of result.actions) {
       console.log(`  [${item.action.toUpperCase().padEnd(9)}] ${item.filePath} (${item.agent})`);
@@ -1189,8 +1416,140 @@ function runInitAgent(positionals: readonly string[], flags: Map<string, string>
   }
 }
 
+function runInitHooks(positionals: readonly string[], flags: Map<string, string>): void {
+  const targetDir = positionals[0] ?? flags.get("dir") ?? process.cwd();
+  const dryRun = flags.get("dry-run") === "true";
+  const force = flags.get("force") === "true";
+  const jsonMode = flags.get("json") === "true";
+
+  try {
+    const result = initGitHooks({ targetDir, dryRun, force });
+    if (jsonMode) {
+      console.log(JSON.stringify(result, null, 2));
+      return;
+    }
+    console.log("====================================================================");
+    console.log(`Suranyx Git Hook Setup (${dryRun ? "DRY RUN — 0 files written" : result.action.toUpperCase()})`);
+    console.log(`Repo   : ${result.repoRoot}`);
+    console.log(`Hook   : ${result.hookFilePath}`);
+    console.log("Action : npx -y @suranyx/ledger-core scan --staged --strict");
+    console.log("====================================================================");
+  } catch (err) {
+    if (err instanceof InitHooksError) {
+      console.error(`ERROR [${err.code}]: ${err.message}`);
+    } else {
+      console.error(err instanceof Error ? err.message : String(err));
+    }
+    process.exitCode = 1;
+  }
+}
+
+function runMetrics(flags: Map<string, string>): void {
+  const cashRaw = flags.get("cash");
+  const burnRaw = flags.get("burn");
+  if (!cashRaw || !burnRaw) {
+    console.error(
+      "Usage: suranyx-ledger metrics --cash <amt> --burn <amt> [--revenue <amt>] [--starting-mrr <amt> --new-mrr <amt> --expansion-mrr <amt> --contraction-mrr <amt> --churned-mrr <amt>] [--currency USD] [--json]"
+    );
+    process.exitCode = 1;
+    return;
+  }
+
+  const rawCur = (flags.get("currency") ?? "USD").trim().toUpperCase();
+  const validCurrencies = new Set<MetricsCurrencyCode>(["USD", "EUR", "GBP", "INR", "AED", "SGD", "JPY"]);
+  if (!validCurrencies.has(rawCur as MetricsCurrencyCode)) {
+    console.error(`Unsupported currency "${rawCur}". Expected one of USD, EUR, GBP, INR, AED, SGD, JPY.`);
+    process.exitCode = 1;
+    return;
+  }
+  const currency = rawCur as MetricsCurrencyCode;
+
+  const parseArgMinor = (raw: string, allowNegative: boolean, label: string): bigint => {
+    const parsed = parseDecimalToMinorUnits(raw.trim(), currency).amountMinor;
+    if (!allowNegative && parsed < 0n) {
+      throw new Error(`--${label} cannot be negative.`);
+    }
+    return parsed;
+  };
+
+  try {
+    const cashBalanceMinor = parseArgMinor(cashRaw, true, "cash");
+    const monthlyGrossBurnMinor = parseArgMinor(burnRaw, false, "burn");
+    const monthlyRevenueMinor = flags.has("revenue")
+      ? parseArgMinor(flags.get("revenue")!, false, "revenue")
+      : 0n;
+
+    const hasGrowthFlags =
+      flags.has("starting-mrr") ||
+      flags.has("new-mrr") ||
+      flags.has("expansion-mrr") ||
+      flags.has("contraction-mrr") ||
+      flags.has("churned-mrr");
+
+    const growth = hasGrowthFlags
+      ? calculateSaasGrowthMetrics({
+          currency,
+          startingMrrMinor: flags.has("starting-mrr") ? parseArgMinor(flags.get("starting-mrr")!, false, "starting-mrr") : 0n,
+          newMrrMinor: flags.has("new-mrr") ? parseArgMinor(flags.get("new-mrr")!, false, "new-mrr") : 0n,
+          expansionMrrMinor: flags.has("expansion-mrr") ? parseArgMinor(flags.get("expansion-mrr")!, false, "expansion-mrr") : 0n,
+          contractionMrrMinor: flags.has("contraction-mrr") ? parseArgMinor(flags.get("contraction-mrr")!, false, "contraction-mrr") : 0n,
+          churnedMrrMinor: flags.has("churned-mrr") ? parseArgMinor(flags.get("churned-mrr")!, false, "churned-mrr") : 0n,
+        })
+      : null;
+
+    const runway = calculateCashRunway({
+      currency,
+      cashBalanceMinor,
+      monthlyGrossBurnMinor,
+      monthlyRevenueMinor,
+      ...(growth ? { netNewArrMinor: growth.netNewArrMinor } : {}),
+    });
+
+    if (flags.get("json") === "true") {
+      console.log(
+        JSON.stringify(
+          growth ? { currency, runway, growth } : { currency, runway },
+          (_k, v) => (typeof v === "bigint" ? v.toString() : v),
+          2
+        )
+      );
+      return;
+    }
+
+    console.log("====================================================================");
+    console.log(`@suranyx/ledger-core/metrics — Pure-BigInt Runway & SaaS Metrics (${currency})`);
+    console.log("====================================================================");
+    console.log(`Cash Balance     : ${runway.formatted.cashBalance}`);
+    console.log(`Gross Burn / mo  : ${runway.formatted.monthlyGrossBurn}`);
+    console.log(`Revenue / mo     : ${runway.formatted.monthlyRevenue}`);
+    console.log(`Net Burn / mo    : ${runway.isProfitable ? `-${runway.formatted.monthlyNetSurplus} (Surplus)` : runway.formatted.monthlyNetBurn}`);
+    console.log(`Runway Status    : ${runway.status}`);
+    console.log(`Runway           : ${runway.runwayLabel}`);
+    if (runway.burnMultipleLabel) {
+      console.log(`Burn Multiple    : ${runway.burnMultipleLabel}`);
+    }
+    if (growth) {
+      console.log("--------------------------------------------------------------------");
+      console.log(`Ending MRR       : ${growth.formatted.endingMrr} (Net New: ${growth.formatted.netNewMrr})`);
+      console.log(`Ending ARR       : ${growth.formatted.endingArr} (Net New: ${growth.formatted.netNewArr})`);
+      console.log(`NRR / GRR        : ${growth.formatted.nrr ?? "N/A"} / ${growth.formatted.grr ?? "N/A"}`);
+      console.log(`Gross MRR Churn  : ${growth.formatted.grossMrrChurn ?? "N/A"}`);
+      console.log(`Quick Ratio      : ${growth.quickRatioLabel}`);
+    }
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exitCode = 1;
+  }
+}
+
 const { command, positionals, flags } = parseFlags(process.argv.slice(2));
 switch (command) {
+  case "metrics":
+    runMetrics(flags);
+    break;
+  case "init-hooks":
+    runInitHooks(positionals, flags);
+    break;
   case "init-agent":
     runInitAgent(positionals, flags);
     break;
@@ -1241,10 +1600,12 @@ switch (command) {
         `@suranyx/ledger-core v${LEDGER_CORE_VERSION} — Zero-Dependency Pure-BigInt Financial Engine & MCP Server`,
         "",
         "Commands:",
-        "  suranyx-ledger init-agent [dir] [--agents all|claude,cursor,windsurf,codex,antigravity] [--dry-run] [--force] [--json]",
+        "  suranyx-ledger init-agent [dir] [--agents all|claude,cursor,windsurf,codex,antigravity,opencode,cline,pi,skills,claude-hooks] [--with-skills] [--with-claude-hooks] [--dry-run] [--force] [--json]",
         "  suranyx-ledger studio [dir] [--port 4173] [--no-open]",
-        "  suranyx-ledger scan [path] [--format text|json|markdown|sarif] [--strict] [--ignore FIN-008,FIN-010]",
-        "  suranyx-ledger check <file> [--format text|json|markdown] [--strict]",
+        "  suranyx-ledger scan [path] [--staged] [--fix|--fix-dry-run] [--format text|json|markdown|sarif] [--report cert.html] [--strict] [--ignore FIN-008,FIN-010]",
+        "  suranyx-ledger check <file> [--format text|json|markdown] [--report cert.html] [--strict]",
+        "  suranyx-ledger init-hooks [dir] [--dry-run] [--force] [--json]",
+        "  suranyx-ledger metrics --cash <amt> --burn <amt> [--revenue <amt>] [--starting-mrr <amt> --new-mrr <amt> --expansion-mrr <amt> --contraction-mrr <amt> --churned-mrr <amt>] [--currency USD] [--json]",
         "  suranyx-ledger mcp",
         "  suranyx-ledger demo",
         "  suranyx-ledger bench [--rows 10000]",

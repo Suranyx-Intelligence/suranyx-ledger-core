@@ -6,11 +6,14 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   ALL_AGENT_TARGETS,
+  CLAUDE_HOOK_COMMAND,
+  CLAUDE_HOOK_MATCHER,
   InitAgentError,
   MARKER_END,
   MARKER_START,
   MCP_SERVER_ENTRY,
   MCP_SERVER_KEY,
+  OPENCODE_MCP_ENTRY,
   initAgentProject,
 } from "../src/initAgent.js";
 
@@ -38,6 +41,9 @@ const ALL_EXPECTED_FILES = [
   ".windsurf/mcp.json",
   "AGENTS.md",
   ".antigravity/mcp.json",
+  "opencode.json",
+  ".clinerules/suranyx-financial-guardrails.md",
+  ".pi/AGENTS.md",
 ] as const;
 
 const tempDirs: string[] = [];
@@ -103,18 +109,21 @@ describe("10-Skill Agent Pack (skills/*/SKILL.md)", () => {
     }
   );
 
-  it("documents all 10 MCP tools inside skills/ai-agent-financial-guardrails/SKILL.md", () => {
+  it("documents all 12 MCP tools inside skills/ai-agent-financial-guardrails/SKILL.md", () => {
     const text = fs.readFileSync(
       path.join(ROOT, "skills", "ai-agent-financial-guardrails", "SKILL.md"),
       "utf8"
     );
-    expect(text).toContain("10");
+    expect(text).toContain("12");
     expect(text).toContain("scan_financial_code");
+    expect(text).toContain("autofix_financial_code");
+    expect(text).toContain("calculate_saas_metrics");
     expect(text).toContain("audit_financial_file");
     expect(text).toContain("verify_agent_financial_output");
+    expect(text).toContain("--with-skills --with-claude-hooks");
   });
 
-  it("keeps server.json aligned on 2025-12-11 schema, exact org casing, and 10 tools", () => {
+  it("keeps server.json aligned on 2025-12-11 schema, exact org casing, and 12 tools", () => {
     const sj = JSON.parse(fs.readFileSync(path.join(ROOT, "server.json"), "utf8")) as {
       $schema: string;
       name: string;
@@ -122,19 +131,20 @@ describe("10-Skill Agent Pack (skills/*/SKILL.md)", () => {
     };
     expect(sj.$schema).toBe("https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json");
     expect(sj.name).toBe("io.github.Suranyx-Intelligence/suranyx-ledger-core");
-    expect(sj.description).toContain("(10 tools)");
+    expect(sj.description).toContain("(12 tools)");
     expect(sj.description.length).toBeLessThanOrEqual(100);
   });
 });
 
-describe("initAgentProject() programmatic API", () => {
+describe("initAgentProject() programmatic API (8 agents + skills + claude-hooks)", () => {
   it("supports dryRun on an existing empty directory without writing any file", () => {
     const dir = makeTempDir();
     const res = initAgentProject({ targetDir: dir, dryRun: true });
     expect(res.dryRun).toBe(true);
     expect(res.agents).toEqual(ALL_AGENT_TARGETS);
-    expect(res.actions.length).toBe(7);
-    expect(res.createdCount).toBe(7);
+    expect(res.agents.length).toBe(8);
+    expect(res.actions.length).toBe(10);
+    expect(res.createdCount).toBe(10);
     expect(res.updatedCount).toBe(0);
     expect(res.unchangedCount).toBe(0);
     expect(fs.readdirSync(dir)).toEqual([]);
@@ -144,14 +154,14 @@ describe("initAgentProject() programmatic API", () => {
     const base = makeTempDir();
     const missing = path.join(base, "future-project");
     const res = initAgentProject({ targetDir: missing, dryRun: true });
-    expect(res.createdCount).toBe(7);
+    expect(res.createdCount).toBe(10);
     expect(fs.existsSync(missing)).toBe(false);
   });
 
-  it("creates all 7 files with LF-only bytes and exact MCP config for --agents all", () => {
+  it("creates all 10 files with LF-only bytes and exact MCP config for --agents all", () => {
     const dir = makeTempDir();
     const res = initAgentProject({ targetDir: dir });
-    expect(res.createdCount).toBe(7);
+    expect(res.createdCount).toBe(10);
     expect(res.updatedCount).toBe(0);
     expect(res.unchangedCount).toBe(0);
 
@@ -169,17 +179,26 @@ describe("initAgentProject() programmatic API", () => {
       expect(parsed.mcpServers[MCP_SERVER_KEY]).toEqual(MCP_SERVER_ENTRY);
     }
 
-    for (const mdRel of ["CLAUDE.md", "AGENTS.md"]) {
+    const opencode = JSON.parse(fs.readFileSync(path.join(dir, "opencode.json"), "utf8")) as {
+      mcp: Record<string, unknown>;
+    };
+    expect(opencode.mcp[MCP_SERVER_KEY]).toEqual(OPENCODE_MCP_ENTRY);
+
+    for (const mdRel of ["CLAUDE.md", "AGENTS.md", ".pi/AGENTS.md"]) {
       const text = fs.readFileSync(path.join(dir, mdRel), "utf8");
       expect(text).toContain(MARKER_START);
       expect(text).toContain(MARKER_END);
-      expect(text).toContain("10 tools");
-      expect(text).toContain("scan_financial_code");
+      expect(text).toContain("11 tools");
+      expect(text).toContain("autofix_financial_code");
     }
 
     const rule = fs.readFileSync(path.join(dir, ".cursor/rules/suranyx-financial-guardrails.mdc"), "utf8");
     expect(rule).toContain("alwaysApply: false");
-    expect(rule).toContain("10 deterministic");
+    expect(rule).toContain("11 deterministic");
+
+    const clineRule = fs.readFileSync(path.join(dir, ".clinerules/suranyx-financial-guardrails.md"), "utf8");
+    expect(clineRule).toContain("11 deterministic");
+    expect(clineRule).toContain("autofix_financial_code");
   });
 
   it("is 100% idempotent on re-run with zero duplicate marker blocks", () => {
@@ -188,9 +207,9 @@ describe("initAgentProject() programmatic API", () => {
     const second = initAgentProject({ targetDir: dir });
     expect(second.createdCount).toBe(0);
     expect(second.updatedCount).toBe(0);
-    expect(second.unchangedCount).toBe(7);
+    expect(second.unchangedCount).toBe(10);
 
-    for (const mdRel of ["CLAUDE.md", "AGENTS.md"]) {
+    for (const mdRel of ["CLAUDE.md", "AGENTS.md", ".pi/AGENTS.md"]) {
       const text = fs.readFileSync(path.join(dir, mdRel), "utf8");
       expect(text.split(MARKER_START).length - 1).toBe(1);
       expect(text.split(MARKER_END).length - 1).toBe(1);
@@ -272,7 +291,7 @@ describe("initAgentProject() programmatic API", () => {
     expect(res.actions.find((a) => a.kind === "cursor-rule")?.action).toBe("update");
     const buf = fs.readFileSync(rulePath);
     expect(buf.includes(0x0d)).toBe(false);
-    expect(buf.toString("utf8")).toContain("10 deterministic");
+    expect(buf.toString("utf8")).toContain("11 deterministic");
   });
 
   it("refreshes outdated MCP entry for suranyx-ledger-core while keeping other servers", () => {
@@ -371,7 +390,7 @@ describe("initAgentProject() programmatic API", () => {
     const dir = makeTempDir();
     const res = initAgentProject({ targetDir: dir, agents: ["claude,all"] });
     expect(res.agents).toEqual(ALL_AGENT_TARGETS);
-    expect(res.createdCount).toBe(7);
+    expect(res.createdCount).toBe(10);
   });
 
   it("handles CRLF existing markdown cleanly by normalizing written output to LF-only", () => {
@@ -405,23 +424,23 @@ describe("CLI init-agent end-to-end (dist/cli.js)", () => {
       actions: Array<{ filePath: string; action: string }>;
     };
     expect(parsed.dryRun).toBe(true);
-    expect(parsed.createdCount).toBe(7);
-    expect(parsed.actions.length).toBe(7);
+    expect(parsed.createdCount).toBe(10);
+    expect(parsed.actions.length).toBe(10);
     expect(fs.readdirSync(dir)).toEqual([]);
   });
 
-  it("writes all 7 files in text mode and reports unchanged on second run", () => {
+  it("writes all 10 files in text mode and reports unchanged on second run", () => {
     const dir = makeTempDir();
     const first = runCli(["init-agent", dir]);
     expect(first.status, first.stderr || first.stdout).toBe(0);
     expect(first.stdout).toContain("Suranyx Agent Setup (APPLIED)");
-    expect(first.stdout).toContain("Summary: created=7 updated=0 unchanged=0");
+    expect(first.stdout).toContain("Summary: created=10 updated=0 unchanged=0");
     expect(fs.existsSync(path.join(dir, ".mcp.json"))).toBe(true);
 
     const second = runCli(["init-agent", dir, "--json"]);
     expect(second.status).toBe(0);
     const parsed = JSON.parse(second.stdout) as { unchangedCount: number; createdCount: number; updatedCount: number };
-    expect(parsed.unchangedCount).toBe(7);
+    expect(parsed.unchangedCount).toBe(10);
     expect(parsed.createdCount).toBe(0);
     expect(parsed.updatedCount).toBe(0);
   });
@@ -470,7 +489,169 @@ describe("CLI init-agent end-to-end (dist/cli.js)", () => {
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("init-agent");
     expect(res.stdout).toContain("--agents");
+    expect(res.stdout).toContain("--with-skills");
+    expect(res.stdout).toContain("--with-claude-hooks");
     expect(res.stdout).toContain("--dry-run");
     expect(res.stdout).toContain("--force");
+  });
+
+  it("merges opencode.json preserving $schema, model, instructions & sibling mcp entries", () => {
+    const dir = makeTempDir();
+    fs.writeFileSync(
+      path.join(dir, "opencode.json"),
+      JSON.stringify(
+        {
+          $schema: "https://opencode.ai/config.json",
+          model: "anthropic/claude-sonnet-4",
+          instructions: ["docs/guide.md"],
+          mcp: { postgres: { type: "local", command: ["npx", "pg"], enabled: true } },
+        },
+        null,
+        2
+      ),
+      "utf8"
+    );
+    const res = initAgentProject({ targetDir: dir, agents: ["opencode"] });
+    expect(res.updatedCount).toBe(1);
+    const parsed = JSON.parse(fs.readFileSync(path.join(dir, "opencode.json"), "utf8")) as {
+      $schema: string;
+      model: string;
+      instructions: string[];
+      mcp: Record<string, unknown>;
+    };
+    expect(parsed.$schema).toBe("https://opencode.ai/config.json");
+    expect(parsed.model).toBe("anthropic/claude-sonnet-4");
+    expect(parsed.instructions).toEqual(["docs/guide.md"]);
+    expect(parsed.mcp.postgres).toBeDefined();
+    expect(parsed.mcp[MCP_SERVER_KEY]).toEqual(OPENCODE_MCP_ENTRY);
+    expect(initAgentProject({ targetDir: dir, agents: ["opencode"] }).unchangedCount).toBe(1);
+  });
+
+  it("fails on corrupt opencode.json without --force and repairs with --force", () => {
+    const dir = makeTempDir();
+    fs.writeFileSync(path.join(dir, "opencode.json"), "{bad", "utf8");
+    const bad = runCli(["init-agent", dir, "--agents", "opencode"]);
+    expect(bad.status).toBe(1);
+    const fixed = runCli(["init-agent", dir, "--agents", "opencode", "--force"]);
+    expect(fixed.status).toBe(0);
+    const parsed = JSON.parse(fs.readFileSync(path.join(dir, "opencode.json"), "utf8")) as { mcp: Record<string, unknown> };
+    expect(parsed.mcp[MCP_SERVER_KEY]).toEqual(OPENCODE_MCP_ENTRY);
+  });
+
+  it("preserves existing .pi/AGENTS.md prose without duplicating marker blocks", () => {
+    const dir = makeTempDir();
+    fs.mkdirSync(path.join(dir, ".pi"), { recursive: true });
+    fs.writeFileSync(path.join(dir, ".pi/AGENTS.md"), "# Pi Workspace Notes\nDo not drop this line.", "utf8");
+    expect(initAgentProject({ targetDir: dir, agents: ["pi"] }).updatedCount).toBe(1);
+    expect(initAgentProject({ targetDir: dir, agents: ["pi"] }).unchangedCount).toBe(1);
+    const txt = fs.readFileSync(path.join(dir, ".pi/AGENTS.md"), "utf8");
+    expect(txt).toContain("Do not drop this line.");
+    expect(txt.split(MARKER_START).length - 1).toBe(1);
+  });
+
+  it("syncs all 10 LF-only MIT skills into .agents/skills/ via --with-skills and --agents skills", () => {
+    const dir = makeTempDir();
+    const dry = JSON.parse(runCli(["init-agent", dir, "--agents", "skills", "--dry-run", "--json"]).stdout) as {
+      createdCount: number;
+      withSkills: boolean;
+    };
+    expect(dry.withSkills).toBe(true);
+    expect(dry.createdCount).toBe(10);
+    expect(fs.existsSync(path.join(dir, ".agents"))).toBe(false);
+
+    const apply = JSON.parse(runCli(["init-agent", dir, "--agents", "all", "--with-skills", "--json"]).stdout) as {
+      createdCount: number;
+    };
+    expect(apply.createdCount).toBe(20);
+    for (const slug of EXPECTED_SKILLS) {
+      const dest = path.join(dir, ".agents/skills", slug, "SKILL.md");
+      const src = path.join(ROOT, "skills", slug, "SKILL.md");
+      expect(fs.existsSync(dest), slug).toBe(true);
+      const buf = fs.readFileSync(dest);
+      expect(buf.includes(0x0d), slug).toBe(false);
+      expect(buf.toString("utf8")).toBe(fs.readFileSync(src, "utf8").replace(/\r\n/g, "\n"));
+    }
+
+    const rerun = JSON.parse(runCli(["init-agent", dir, "--agents", "all", "--with-skills", "--json"]).stdout) as {
+      unchangedCount: number;
+    };
+    expect(rerun.unchangedCount).toBe(20);
+  });
+
+  it("merges Claude Code PostToolUse hook non-destructively via --with-claude-hooks and deduplicates re-runs", () => {
+    const dir = makeTempDir();
+    fs.mkdirSync(path.join(dir, ".claude"), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, ".claude/settings.json"),
+      JSON.stringify(
+        {
+          permissions: { allow: ["Read"] },
+          env: { NODE_ENV: "development" },
+          hooks: {
+            PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: "echo pre" }] }],
+            PostToolUse: [{ matcher: "Write", hooks: [{ type: "command", command: "echo sibling" }] }],
+          },
+        },
+        null,
+        2
+      ),
+      "utf8"
+    );
+
+    const first = JSON.parse(runCli(["init-agent", dir, "--agents", "claude-hooks", "--json"]).stdout) as {
+      updatedCount: number;
+      withClaudeHooks: boolean;
+    };
+    expect(first.withClaudeHooks).toBe(true);
+    expect(first.updatedCount).toBe(1);
+
+    const parsed = JSON.parse(fs.readFileSync(path.join(dir, ".claude/settings.json"), "utf8")) as {
+      permissions: { allow: string[] };
+      env: Record<string, string>;
+      hooks: { PreToolUse: unknown[]; PostToolUse: Array<{ matcher: string; hooks: Array<{ type: string; command: string }> }> };
+    };
+    expect(parsed.permissions.allow).toEqual(["Read"]);
+    expect(parsed.env.NODE_ENV).toBe("development");
+    expect(parsed.hooks.PreToolUse.length).toBe(1);
+    expect(parsed.hooks.PostToolUse.length).toBe(2);
+    expect(parsed.hooks.PostToolUse[1]?.matcher).toBe(CLAUDE_HOOK_MATCHER);
+    expect(parsed.hooks.PostToolUse[1]?.hooks[0]?.command).toBe(CLAUDE_HOOK_COMMAND);
+
+    const second = JSON.parse(runCli(["init-agent", dir, "--agents", "claude-hooks", "--json"]).stdout) as {
+      unchangedCount: number;
+    };
+    expect(second.unchangedCount).toBe(1);
+    const parsed2 = JSON.parse(fs.readFileSync(path.join(dir, ".claude/settings.json"), "utf8")) as {
+      hooks: { PostToolUse: unknown[] };
+    };
+    expect(parsed2.hooks.PostToolUse.length).toBe(2);
+  });
+
+  it("fails on corrupt .claude/settings.json without --force and repairs with --force", () => {
+    const dir = makeTempDir();
+    fs.mkdirSync(path.join(dir, ".claude"), { recursive: true });
+    fs.writeFileSync(path.join(dir, ".claude/settings.json"), "{corrupt", "utf8");
+    expect(runCli(["init-agent", dir, "--with-claude-hooks"]).status).toBe(1);
+    const repaired = runCli(["init-agent", dir, "--agents", "claude-hooks", "--force"]);
+    expect(repaired.status).toBe(0);
+    const parsed = JSON.parse(fs.readFileSync(path.join(dir, ".claude/settings.json"), "utf8")) as {
+      hooks: { PostToolUse: unknown[] };
+    };
+    expect(parsed.hooks.PostToolUse.length).toBe(1);
+  });
+
+  it("supports --agents all --with-skills --with-claude-hooks producing 21 LF-only files", () => {
+    const dir = makeTempDir();
+    const res = JSON.parse(
+      runCli(["init-agent", dir, "--agents", "all", "--with-skills", "--with-claude-hooks", "--json"]).stdout
+    ) as { createdCount: number; actions: Array<{ filePath: string }> };
+    expect(res.createdCount).toBe(21);
+    for (const a of res.actions) {
+      expect(fs.readFileSync(path.join(dir, a.filePath)).includes(0x0d), a.filePath).toBe(false);
+    }
+    const rerun = JSON.parse(
+      runCli(["init-agent", dir, "--agents", "all", "--with-skills", "--with-claude-hooks", "--json"]).stdout
+    ) as { unchangedCount: number };
+    expect(rerun.unchangedCount).toBe(21);
   });
 });

@@ -17,17 +17,17 @@
 - [x] 9-tool stdio MCP server, Official MCP Registry `server.json`, `glama.json`, and 4 bundled MIT Agent Skills (`npx skills add` / `npx skills sync`)
 - [x] `444/444` passing offline tests across `12` suites
 
-## `v0.3.0` — Code Scanner, Local Studio, 10-Skill Pack, Recipes & 10-Tool MCP *(Shipped)*
-- [x] Deterministic financial code bug scanner (`./scan`, `FIN-001`..`FIN-010`, SARIF 2.1.0 & composite GitHub Action `action.yml`)
-- [x] Zero-account local-first visual Studio (`npx -y @suranyx/ledger-core studio`, `./studio`)
-- [x] 10-Skill MIT Agent Pack (`skills/*/SKILL.md`) + non-destructive `init-agent` setup wizard + 10th MCP/AI tool (`scan_financial_code`)
-- [x] Reference PostgreSQL & SQLite append-only ledger recipes (`recipes/`), `BENCHMARKS.md`, and 5-tab Browser Playground
-- [x] Official MCP Registry `2025-12-11` schema + Sigstore-verified GitHub Actions OIDC workflow (`publish-mcp.yml`)
+## `v0.3.0` — Wave 2 Complete: Auto-Fix, 8-Agent Harness, `./metrics`, QBO/Xero, HTML Certs, 5-Tab Studio & 12-Tool MCP *(Shipped)*
+- [x] Deterministic financial code scanner (`./scan`, `FIN-001`..`FIN-010`, SARIF 2.1.0, `action.yml`) + provably safe `scan --fix` / `--fix-dry-run` codemods (`FIN-002`/`004`/`007`/`008`), `scan --staged`, and `init-hooks`
+- [x] Universal 8-agent harness (`claude`, `cursor`, `windsurf`, `codex`, `antigravity`, `opencode`, `cline`, `pi`), `--with-skills` (`.agents/skills/`), `--with-claude-hooks` (`.claude/settings.json`), and `10` bundled MIT Agent Skills
+- [x] Pure-`BigInt` SaaS metrics & cash runway (`./metrics`, `metrics` CLI), QuickBooks `.iif` & Xero `.csv` exporters, and offline SHA-256 HTML Audit Certificates (`--report <file.html>`, `verifyAuditCertificateHtml()`)
+- [x] **12-tool** stdio MCP server & `./ai` SDK (`scan_financial_code`, `autofix_financial_code`, `calculate_saas_metrics`) + Official MCP Registry `2025-12-11` OIDC (`publish-mcp.yml`)
+- [x] **5-Tab Local Studio** (`studio`), **6-Tab Live Browser Playground**, `5` zero-finding recipes (`recipes/`), refreshed `BENCHMARKS.md`, `11` ESM subpaths & `717/717` passing tests across `18` suites
 
-## `v0.4.0` — Auto-Fix Codemod, Scale & More Jurisdictions
-- [ ] Auto-fix codemod (`scan --fix`) for `FIN-001`..`FIN-003` + Python PyPI parity package
-- [ ] Streaming `100,000+` row reconciliation engine with bounded constant memory
+## `v0.4.0+` — Next-Wave Growth & Ecosystem Expansion
+- [ ] Native VS Code / Cursor diagnostics extension powered by `./scan` & safe auto-fix quick actions
+- [ ] Python / PyPI parity package (`suranyx-ledger-core`) sharing identical pure-integer invariants
 - [ ] Pure-`BigInt` Canada, Australia, and Japan tax & consumption-tax modules
-- [ ] VS Code / Cursor diagnostics extension powered by `./scan` & ISO-20022 `camt.054` intraday parser
+- [ ] Streaming `100,000+` row reconciliation engine with bounded constant memory & ISO-20022 `camt.054` intraday parser
 
 Want to ship a piece of this? Pick an open [`good first issue`](https://github.com/Suranyx-Intelligence/suranyx-ledger-core/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or scaffold an adapter in 1 second with `npm run new:adapter <slug>`.

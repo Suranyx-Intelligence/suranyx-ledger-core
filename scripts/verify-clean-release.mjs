@@ -85,6 +85,7 @@ for (const abs of files) {
     rel.startsWith("skills/") ||
     rel.startsWith("src/studio/") ||
     rel === "src/initAgent.ts" ||
+    rel === "src/initHooks.ts" ||
     rel.startsWith(".github/")
   ) {
     if (STALE_BETA_RE.test(text)) {
@@ -92,12 +93,14 @@ for (const abs of files) {
       errors.push(`STALE_BETA_COPY match in ${rel}`);
     }
   }
-  if (rel.startsWith("src/studio/") || rel === "src/initAgent.ts") {
+  if (rel.startsWith("src/studio/") || rel === "src/initAgent.ts" || rel === "src/initHooks.ts") {
     const stripped = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
     if (/\bMath\./.test(stripped)) errors.push(`Math.* call inside ${rel}`);
     if (/\blocalStorage\b/.test(stripped)) errors.push(`localStorage access inside ${rel}`);
   }
   if (
+    rel.startsWith("src/metrics/") ||
+    rel.startsWith("src/report/") ||
     rel.startsWith("src/scan/") ||
     rel.startsWith("src/money/") ||
     rel.startsWith("src/ledger/") ||
@@ -276,5 +279,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `ALL_LEAK_CHECKS_PASS (scanned ${files.length} files, dependencies={}, src/scan + src/money + src/ledger + src/ai + src/check + src/global + src/tax browser-safe=true, src/studio + src/initAgent.ts clean=true, BETA_COPY_HITS=${betaCopyHits}, CLI_SHEBANG_LF_OK=${cliShebangLfOk}, REPO_REMOTE_OK=${repoRemoteOk}, MCP_REGISTRY_META_OK=${mcpRegistryMetaOk}, SKILLS_SPEC_OK=${skillsSpecOk} (${EXPECTED_SKILLS.length}/${EXPECTED_SKILLS.length}))`
+  `ALL_LEAK_CHECKS_PASS (scanned ${files.length} files, dependencies={}, src/metrics + src/report + src/scan + src/money + src/ledger + src/ai + src/check + src/global + src/tax browser-safe=true, src/studio + src/initAgent.ts + src/initHooks.ts clean=true, BETA_COPY_HITS=${betaCopyHits}, CLI_SHEBANG_LF_OK=${cliShebangLfOk}, REPO_REMOTE_OK=${repoRemoteOk}, MCP_REGISTRY_META_OK=${mcpRegistryMetaOk}, SKILLS_SPEC_OK=${skillsSpecOk} (${EXPECTED_SKILLS.length}/${EXPECTED_SKILLS.length}))`
 );

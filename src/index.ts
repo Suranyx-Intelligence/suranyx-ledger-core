@@ -63,14 +63,61 @@ export {
 // Browser-Safe Pure-BigInt Double-Entry Ledger Kernel & Hash-Chained Statements
 export * from "./ledger/index.js";
 
-// Browser-Safe Zero-Dep AI Agent Financial Guardrail SDK (9-Tool Registry)
+// Browser-Safe Pure-BigInt SaaS Metrics & Cash Runway Engine
+export * from "./metrics/index.js";
+
+// Browser-Safe Single-File Tamper-Evident Offline HTML Audit Certificates
+export * from "./report/index.js";
+
+// Browser-Safe Zero-Dep AI Agent Financial Guardrail SDK (12-Tool Registry)
 export * from "./ai/index.js";
 
 // Browser-Safe Universal Zero-Config Financial File Auditor & OFX/QFX Parser
-export * from "./check/index.js";
+export {
+  OfxSecurityError,
+  looksLikeOfxDocument,
+  parseOfxBrowserSafe,
+  auditFinancialFileContent,
+  formatAuditReportMarkdown,
+  formatAuditReportText,
+  type ParsedOfxStatement,
+  type ParsedOfxTransaction,
+  type ConservationViolation,
+  type CurrencyAuditSummary,
+  type DdeSecurityThreat,
+  type DetectedAuditFormat,
+  type DuplicateChargeFinding,
+  type FinancialFileAuditReport,
+} from "./check/index.js";
 
 // Browser-Safe Deterministic Financial Code Bug Scanner (FIN-001..FIN-010, SARIF 2.1.0)
-export * from "./scan/index.js";
+export {
+  FINANCIAL_SCAN_RULES,
+  FINANCIAL_SCAN_RULES_BY_ID,
+  scanFinancialFiles,
+  scanFinancialSource,
+  formatScanReportJson,
+  formatScanReportMarkdown,
+  formatScanReportSarif,
+  formatScanReportText,
+  autoFixFinancialFiles,
+  autoFixFinancialSource,
+  formatUnifiedDiff,
+  type FinancialScanRule,
+  type ScanLanguage,
+  type ScanRuleId,
+  type ScanSeverity,
+  type FinancialCodeFinding,
+  type FinancialCodeScanOptions,
+  type FinancialCodeScanReport,
+  type ScanSourceFileInput,
+  type AutoFixAppliedChange,
+  type AutoFixBatchResult,
+  type AutoFixFileResult,
+  type AutoFixOptions,
+  type AutoFixSourceInput,
+  type SupportedCurrencyCode,
+} from "./scan/index.js";
 
 // Browser-Safe Pure-BigInt Global 7-Currency & 4-Jurisdiction Tax Engine
 // (CurrencyMismatchError already re-exported from ./cfir/moneyMinor.js — avoids TS2308)

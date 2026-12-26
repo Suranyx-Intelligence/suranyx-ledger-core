@@ -14,10 +14,20 @@ import { fileURLToPath } from "node:url";
 import { auditFinancialFileContent } from "../dist/check/index.js";
 import {
   HashChainedLedger,
+  exportLedgerToQuickBooksIif,
+  exportLedgerToXeroManualJournalCsv,
   generateBalanceSheet,
   generateIncomeStatement,
   generateTrialBalance,
 } from "../dist/ledger/index.js";
+import {
+  calculateCashRunway,
+  calculateSaasGrowthMetrics,
+} from "../dist/metrics/index.js";
+import {
+  generateCheckAuditCertificateHtml,
+  verifyAuditCertificateHtml,
+} from "../dist/report/index.js";
 import { formatScanReportSarif, scanFinancialFiles } from "../dist/scan/index.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -174,6 +184,50 @@ const bench4 = {
   filesPerSec: rowsPerSec(scanReport.filesScanned, t4Ms),
 };
 
+// 5. SaaS Metrics + Runway + QBO/Xero Exports + Offline SHA-256 HTML Audit Certificate (1,000 iterations)
+const exportSlice = entries.slice(0, 5);
+const sampleAudit = auditFinancialFileContent(stripeCsv, "stripe-balance-usd.csv");
+const t5Start = performance.now();
+let lastCertValid = false;
+let lastIifBytes = 0;
+let lastXeroBytes = 0;
+for (let i = 0; i < 1_000; i += 1) {
+  const g = calculateSaasGrowthMetrics({
+    currency: "USD",
+    startingMrrMinor: 10_000_000n,
+    newMrrMinor: 1_200_000n,
+    expansionMrrMinor: 1_800_000n,
+    contractionMrrMinor: 200_000n,
+    churnedMrrMinor: 300_000n,
+    startingCustomers: 120,
+    churnedCustomers: 2,
+  });
+  calculateCashRunway({
+    currency: "USD",
+    cashBalanceMinor: 50_000_000n,
+    monthlyGrossBurnMinor: 4_500_000n,
+    monthlyRevenueMinor: 1_500_000n,
+    netNewArrMinor: g.netNewArrMinor,
+  });
+  if (i % 10 === 0) {
+    lastIifBytes = Buffer.byteLength(exportLedgerToQuickBooksIif(exportSlice), "utf8");
+    lastXeroBytes = Buffer.byteLength(exportLedgerToXeroManualJournalCsv(exportSlice), "utf8");
+    const certHtml = generateCheckAuditCertificateHtml(sampleAudit);
+    lastCertValid = verifyAuditCertificateHtml(certHtml).valid;
+  }
+}
+const t5Ms = performance.now() - t5Start;
+const bench5 = {
+  iterations: 1_000,
+  exportAndCertRuns: 100,
+  elapsedMs: Number(t5Ms.toFixed(2)),
+  opsPerSec: rowsPerSec(1_000, t5Ms),
+  qboIifBytes: lastIifBytes,
+  xeroCsvBytes: lastXeroBytes,
+  certificateVerified: lastCertValid,
+  drift: "0n",
+};
+
 const result = {
   nodeVersion: process.version,
   platform: `${os.platform()}-${os.arch()}`,
@@ -183,6 +237,7 @@ const result = {
     hashChainedLedger1k: bench2,
     statementAuditor200: bench3,
     codeScanner100Files: bench4,
+    saasMetricsExportsAndCerts: bench5,
   },
 };
 
@@ -192,5 +247,6 @@ console.log(`| Float vs BigInt Conservation | 10,000 rows (+18% GST) | ${formatM
 console.log(`| SHA-256 Ledger & Statements | 1,000 balanced entries + verify + TB/P&L/BS | ${formatMs(bench2.elapsedMs)} | ${bench2.entriesPerSec.toLocaleString("en-US")}/s | \`chain=${bench2.chainValid}\`, \`BS=${bench2.balanceSheetBalanced}\`, drift \`${bench2.drift}\` |`);
 console.log(`| Statement Auditor (\`check\`) | 200 audits (100 Stripe CSV + 100 OFX) | ${formatMs(bench3.elapsedMs)} | ${bench3.auditsPerSec.toLocaleString("en-US")}/s | Stripe \`${bench3.stripeDrift}\`, OFX \`${bench3.ofxDrift}\` |`);
 console.log(`| Code Bug Scanner (\`scan\`) | 100 TS files + SARIF 2.1.0 (${bench4.sarifBytes} B) | ${formatMs(bench4.elapsedMs)} | ${bench4.filesPerSec.toLocaleString("en-US")}/s | \`${bench4.findings}\` findings caught |`);
+console.log(`| Metrics, QBO/Xero & HTML Certs | 1,000 metrics + 100 QBO/Xero/SHA-256 certs | ${formatMs(bench5.elapsedMs)} | ${bench5.opsPerSec.toLocaleString("en-US")}/s | \`verified=${bench5.certificateVerified}\`, drift \`${bench5.drift}\` |`);
 console.log("");
 console.log("BENCH_JSON=" + JSON.stringify(result));

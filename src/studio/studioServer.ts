@@ -18,6 +18,7 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { verifyAgentFinancialOutput, type GuardrailClaimInput, type MonetaryInput } from "../ai/index.js";
+import { parseDecimalToMinorUnits } from "../cfir/moneyMinor.js";
 import {
   auditFinancialFileContent,
   formatAuditReportMarkdown,
@@ -32,6 +33,8 @@ import {
 } from "../global/index.js";
 import {
   HashChainedLedger,
+  exportLedgerToQuickBooksIif,
+  exportLedgerToXeroManualJournalCsv,
   generateBalanceSheet,
   generateIncomeStatement,
   generateTrialBalance,
@@ -40,12 +43,24 @@ import {
   type LedgerAccountType,
   type LedgerSide,
 } from "../ledger/index.js";
+import {
+  calculateCashRunway,
+  calculateSaasGrowthMetrics,
+  type MetricsCurrencyCode,
+} from "../metrics/index.js";
 import { money } from "../money/index.js";
 import {
+  generateCheckAuditCertificateHtml,
+  generateScanAuditCertificateHtml,
+  verifyAuditCertificateHtml,
+} from "../report/index.js";
+import {
+  autoFixFinancialSource,
   formatScanReportMarkdown,
   formatScanReportSarif,
   scanFinancialFiles,
   type ScanSourceFileInput,
+  type SupportedCurrencyCode,
 } from "../scan/index.js";
 import { parseRupeeStringToPaise } from "../tax/index.js";
 import { getStudioFixturesPayload } from "./studioFixtures.js";
@@ -319,14 +334,14 @@ function parseMajorToMinorSafe(raw: unknown, fallback = "0"): bigint {
   return BigInt(w || "0") * 100n + BigInt(f.padEnd(2, "0"));
 }
 
-function handleLedgerEvaluate(body: Record<string, unknown>) {
-  const rawCurrency = typeof body.currency === "string" ? body.currency.trim().toUpperCase() : "USD";
-  const currency = rawCurrency as GlobalCurrencyCode;
-  const rawEntries = body.entries;
+const VALID_STUDIO_CURRENCIES = new Set<GlobalCurrencyCode>([
+  "USD", "EUR", "GBP", "INR", "AED", "SGD", "JPY",
+]);
+
+function buildValidatedLedgerFromEntries(rawEntries: unknown, defaultCurrency: GlobalCurrencyCode): HashChainedLedger {
   if (!Array.isArray(rawEntries)) {
     throw new StudioHttpError(400, "Parameter 'entries' must be an array.");
   }
-
   const ledger = new HashChainedLedger();
   const validTypes = new Set<LedgerAccountType>(["ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE"]);
 
@@ -356,7 +371,7 @@ function handleLedgerEvaluate(body: Record<string, unknown>) {
           accountType: acctType,
           side,
           amountMinor: BigInt(amtStr),
-          currency: String(rawLine.currency ?? currency).trim().toUpperCase(),
+          currency: String(rawLine.currency ?? defaultCurrency).trim().toUpperCase(),
         };
       }),
     };
@@ -366,6 +381,218 @@ function handleLedgerEvaluate(body: Record<string, unknown>) {
       throw new StudioHttpError(400, err instanceof Error ? err.message : "Failed to post ledger entry.");
     }
   }
+  return ledger;
+}
+
+function handleAutofixRequest(body: Record<string, unknown>) {
+  if (typeof body.source !== "string" || !body.source.trim()) {
+    throw new StudioHttpError(400, "Parameter 'source' (non-empty string) is required.");
+  }
+  const filePath =
+    typeof body.filePath === "string" && body.filePath.trim() ? body.filePath.trim() : "snippet.ts";
+  const ignoreRules = Array.isArray(body.ignoreRules)
+    ? body.ignoreRules.filter((r): r is string => typeof r === "string" && r.trim().length > 0)
+    : undefined;
+  const onlyRules = Array.isArray(body.onlyRules)
+    ? body.onlyRules.filter((r): r is string => typeof r === "string" && r.trim().length > 0)
+    : undefined;
+  const currencyRaw = typeof body.currency === "string" ? body.currency.trim().toUpperCase() : undefined;
+  const currency =
+    currencyRaw && VALID_STUDIO_CURRENCIES.has(currencyRaw as GlobalCurrencyCode)
+      ? (currencyRaw as SupportedCurrencyCode)
+      : undefined;
+
+  const result = autoFixFinancialSource(body.source, filePath, {
+    ...(ignoreRules ? { ignoreRules } : {}),
+    ...(onlyRules ? { onlyRules } : {}),
+    ...(currency ? { currency } : {}),
+  });
+  return {
+    filePath: result.filePath,
+    changed: result.changed,
+    appliedCount: result.appliedCount,
+    appliedFixes: result.appliedFixes,
+    fixedSource: result.fixedSource,
+    unifiedDiff: result.unifiedDiff,
+    remainingFindings: result.remainingFindings,
+    manualFindings: result.manualFindings,
+  };
+}
+
+function handleMetricsRequest(body: Record<string, unknown>) {
+  const rawCur = typeof body.currency === "string" ? body.currency.trim().toUpperCase() : "USD";
+  if (!VALID_STUDIO_CURRENCIES.has(rawCur as GlobalCurrencyCode)) {
+    throw new StudioHttpError(400, `Unsupported currency "${rawCur}". Expected one of USD, EUR, GBP, INR, AED, SGD, JPY.`);
+  }
+  const currency = rawCur as MetricsCurrencyCode;
+
+  const parseField = (val: unknown, label: string, allowNegative: boolean): bigint => {
+    if (typeof val !== "string" || !val.trim()) {
+      throw new StudioHttpError(400, `Parameter '${label}' must be a non-empty decimal string.`);
+    }
+    let minor: bigint;
+    try {
+      minor = parseDecimalToMinorUnits(val.trim(), currency).amountMinor;
+    } catch (err) {
+      throw new StudioHttpError(400, `Invalid '${label}': ${err instanceof Error ? err.message : String(err)}`);
+    }
+    if (!allowNegative && minor < 0n) {
+      throw new StudioHttpError(400, `Parameter '${label}' cannot be negative.`);
+    }
+    return minor;
+  };
+
+  const cashBalanceMinor = parseField(body.cashBalance, "cashBalance", true);
+  const monthlyGrossBurnMinor = parseField(body.monthlyGrossBurn, "monthlyGrossBurn", false);
+  const monthlyRevenueMinor =
+    body.monthlyRevenue !== undefined && String(body.monthlyRevenue).trim() !== ""
+      ? parseField(String(body.monthlyRevenue), "monthlyRevenue", false)
+      : 0n;
+
+  const hasGrowth =
+    body.startingMrr !== undefined ||
+    body.newMrr !== undefined ||
+    body.expansionMrr !== undefined ||
+    body.contractionMrr !== undefined ||
+    body.churnedMrr !== undefined;
+
+  let growth = null;
+  if (hasGrowth) {
+    const parseOpt = (val: unknown, label: string) =>
+      val !== undefined && String(val).trim() !== "" ? parseField(String(val), label, false) : 0n;
+    const parseOptInt = (val: unknown, label: string): number | undefined => {
+      if (val === undefined || val === null || val === "") return undefined;
+      const n = Number(val);
+      if (!Number.isSafeInteger(n) || n < 0) {
+        throw new StudioHttpError(400, `Parameter '${label}' must be a non-negative integer.`);
+      }
+      return n;
+    };
+    const startingCustomers = parseOptInt(body.startingCustomers, "startingCustomers");
+    const churnedCustomers = parseOptInt(body.churnedCustomers, "churnedCustomers");
+    try {
+      growth = calculateSaasGrowthMetrics({
+        currency,
+        startingMrrMinor: parseOpt(body.startingMrr, "startingMrr"),
+        newMrrMinor: parseOpt(body.newMrr, "newMrr"),
+        expansionMrrMinor: parseOpt(body.expansionMrr, "expansionMrr"),
+        contractionMrrMinor: parseOpt(body.contractionMrr, "contractionMrr"),
+        churnedMrrMinor: parseOpt(body.churnedMrr, "churnedMrr"),
+        ...(startingCustomers !== undefined ? { startingCustomers } : {}),
+        ...(churnedCustomers !== undefined ? { churnedCustomers } : {}),
+      });
+    } catch (err) {
+      throw new StudioHttpError(400, err instanceof Error ? err.message : "Invalid growth metrics input.");
+    }
+  }
+
+  let runway;
+  try {
+    runway = calculateCashRunway({
+      currency,
+      cashBalanceMinor,
+      monthlyGrossBurnMinor,
+      monthlyRevenueMinor,
+      ...(growth ? { netNewArrMinor: growth.netNewArrMinor } : {}),
+    });
+  } catch (err) {
+    throw new StudioHttpError(400, err instanceof Error ? err.message : "Invalid runway input.");
+  }
+
+  return { runway, growth };
+}
+
+function handleLedgerExportRequest(body: Record<string, unknown>) {
+  const format = typeof body.format === "string" ? body.format.trim().toLowerCase() : "";
+  if (format !== "qbo-iif" && format !== "xero-csv") {
+    throw new StudioHttpError(400, "Parameter 'format' must be 'qbo-iif' or 'xero-csv'.");
+  }
+  const rawCur = typeof body.currency === "string" ? body.currency.trim().toUpperCase() : "USD";
+  if (!VALID_STUDIO_CURRENCIES.has(rawCur as GlobalCurrencyCode)) {
+    throw new StudioHttpError(400, `Unsupported currency "${rawCur}".`);
+  }
+  const currency = rawCur as GlobalCurrencyCode;
+  const ledger = buildValidatedLedgerFromEntries(body.entries, currency);
+  const entries = ledger.getEntries();
+  if (entries.length === 0) {
+    throw new StudioHttpError(400, "Provide at least one balanced journal entry to export.");
+  }
+  try {
+    if (format === "qbo-iif") {
+      const content = exportLedgerToQuickBooksIif(entries, { defaultCurrency: currency });
+      return {
+        format: "qbo-iif",
+        filename: "suranyx-ledger-quickbooks.iif",
+        mimeType: "text/plain; charset=utf-8",
+        content,
+        entryCount: entries.length,
+      };
+    }
+    const content = exportLedgerToXeroManualJournalCsv(entries, { defaultCurrency: currency });
+    return {
+      format: "xero-csv",
+      filename: "suranyx-ledger-xero.csv",
+      mimeType: "text/csv; charset=utf-8",
+      content,
+      entryCount: entries.length,
+    };
+  } catch (err) {
+    throw new StudioHttpError(400, err instanceof Error ? err.message : "Accounting export failed.");
+  }
+}
+
+function handleCertificateRequest(body: Record<string, unknown>) {
+  const kind = typeof body.kind === "string" ? body.kind.trim().toLowerCase() : "";
+  if (kind === "check") {
+    if (typeof body.content !== "string") {
+      throw new StudioHttpError(400, "Parameter 'content' (string) is required for kind='check'.");
+    }
+    const filenameHint =
+      typeof body.filenameHint === "string" && body.filenameHint.trim()
+        ? body.filenameHint.trim()
+        : "statement.csv";
+    const report = auditFinancialFileContent(body.content, filenameHint);
+    const html = generateCheckAuditCertificateHtml(report);
+    const verified = verifyAuditCertificateHtml(html);
+    return {
+      kind: "check",
+      filename: "suranyx-check-audit-certificate.html",
+      sha256: verified.expectedSha256,
+      verified: verified.valid,
+      html,
+    };
+  }
+  if (kind === "scan") {
+    if (!Array.isArray(body.files)) {
+      throw new StudioHttpError(400, "Parameter 'files' (array) is required for kind='scan'.");
+    }
+    const files: ScanSourceFileInput[] = body.files.map((item, i) => {
+      if (!isRecord(item) || typeof item.filePath !== "string" || typeof item.content !== "string") {
+        throw new StudioHttpError(400, `files[${i}] must contain string filePath and content.`);
+      }
+      return { filePath: item.filePath, content: item.content };
+    });
+    const ignoreRules = Array.isArray(body.ignoreRules)
+      ? body.ignoreRules.filter((r): r is string => typeof r === "string")
+      : undefined;
+    const report = scanFinancialFiles(files, { ignoreRules });
+    const html = generateScanAuditCertificateHtml(report);
+    const verified = verifyAuditCertificateHtml(html);
+    return {
+      kind: "scan",
+      filename: "suranyx-scan-audit-certificate.html",
+      sha256: verified.expectedSha256,
+      verified: verified.valid,
+      html,
+    };
+  }
+  throw new StudioHttpError(400, "Parameter 'kind' must be 'check' or 'scan'.");
+}
+
+function handleLedgerEvaluate(body: Record<string, unknown>) {
+  const rawCurrency = typeof body.currency === "string" ? body.currency.trim().toUpperCase() : "USD";
+  const currency = rawCurrency as GlobalCurrencyCode;
+  const ledger = buildValidatedLedgerFromEntries(body.entries, currency);
 
   const cleanEntries = ledger.getEntries();
   let entriesToVerify: readonly HashChainedEntry[] = cleanEntries;
@@ -624,8 +851,28 @@ export async function startStudioServer(
           return;
         }
 
+        if (pathname === "/api/autofix") {
+          sendJson(res, 200, handleAutofixRequest(body));
+          return;
+        }
+
+        if (pathname === "/api/metrics") {
+          sendJson(res, 200, handleMetricsRequest(body));
+          return;
+        }
+
         if (pathname === "/api/ledger/evaluate") {
           sendJson(res, 200, handleLedgerEvaluate(body));
+          return;
+        }
+
+        if (pathname === "/api/ledger/export") {
+          sendJson(res, 200, handleLedgerExportRequest(body));
+          return;
+        }
+
+        if (pathname === "/api/certificate") {
+          sendJson(res, 200, handleCertificateRequest(body));
           return;
         }
 

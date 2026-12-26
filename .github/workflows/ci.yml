@@ -40,3 +40,12 @@ jobs:
       - name: Verify scan emits valid SARIF 2.1.0 with 10 rules
         run: |
           node --input-type=module -e "import { execFileSync } from 'node:child_process'; const out = execFileSync(process.execPath, ['dist/cli.js', 'scan', 'examples/samples/scan-fixtures/buggy-billing.ts', '--format', 'sarif'], { encoding: 'utf8' }); const s = JSON.parse(out); if (s.version !== '2.1.0' || s.runs?.[0]?.tool?.driver?.rules?.length !== 10) process.exit(1);"
+      - name: Verify Wave 2 scan --fix-dry-run on SQL schema
+        run: |
+          node --input-type=module -e "import { execFileSync } from 'node:child_process'; const out = execFileSync(process.execPath, ['dist/cli.js', 'scan', 'examples/samples/scan-fixtures/buggy-schema.sql', '--fix-dry-run'], { encoding: 'utf8' }); if (!out.includes('BIGINT')) process.exit(1);"
+      - name: Verify Wave 2 metrics JSON output
+        run: |
+          node --input-type=module -e "import { execFileSync } from 'node:child_process'; const out = execFileSync(process.execPath, ['dist/cli.js', 'metrics', '--cash', '500000', '--burn', '45000', '--revenue', '15000', '--json'], { encoding: 'utf8' }); const m = JSON.parse(out); if (m.runway?.status !== 'HEALTHY' || m.runway?.runwayLabel !== '16.7 months') process.exit(1);"
+      - name: Verify Wave 2 check --report SHA-256 HTML certificate
+        run: |
+          node --input-type=module -e "import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { verifyAuditCertificateHtml } from './dist/report/index.js'; const certPath = path.join(process.env.RUNNER_TEMP || '.', 'ci-check-cert.html'); execFileSync(process.execPath, ['dist/cli.js', 'check', 'examples/samples/stripe-balance-usd.csv', '--strict', '--report', certPath], { stdio: 'inherit' }); const v = verifyAuditCertificateHtml(fs.readFileSync(certPath, 'utf8')); if (!v.valid) process.exit(1);"

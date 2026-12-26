@@ -1,5 +1,5 @@
 /**
- * @suranyx/ledger-core/studio — Matte-Obsidian Single-Page Workbench HTML
+ * @suranyx/ledger-core/studio — Matte-Obsidian 5-Tab Single-Page Workbench HTML
  *
  * Strictly zero external CDNs, zero Google Fonts, zero telemetry, zero localStorage,
  * zero `Math.*`, and zero unescaped innerHTML injection.
@@ -17,7 +17,7 @@ export function renderStudioHtml(version: string, workspaceName: string): string
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Suranyx Ledger Studio · Local Pure-BigInt Workbench</title>
+<title>Suranyx Ledger Studio · 5-Tab Local Pure-BigInt Workbench</title>
 <link rel="icon" type="image/svg+xml" href="${STUDIO_FAVICON_DATA_URI}" />
 <style>
   :root, [data-theme="dark"] {
@@ -79,10 +79,10 @@ export function renderStudioHtml(version: string, workspaceName: string): string
     border-radius: 12px; margin-bottom: 16px;
   }
   .tab-btn {
-    flex: 1 1 140px; min-width: 0; padding: 10px 12px;
+    flex: 1 1 140px; min-width: 0; padding: 10px 10px;
     background: transparent; color: var(--muted); border: 1px solid transparent;
     border-radius: 8px; cursor: pointer; font-family: var(--sans);
-    font-size: 13px; font-weight: 600; text-align: center;
+    font-size: 12.5px; font-weight: 600; text-align: center;
   }
   .tab-btn[aria-selected="true"] {
     background: var(--surface-2); color: var(--ink); border-color: var(--border);
@@ -96,12 +96,19 @@ export function renderStudioHtml(version: string, workspaceName: string): string
   .card h2 { font-size: 14px; margin: 0 0 10px; font-weight: 700; color: var(--ink); }
   .card p.hint { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
   .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
+  .field-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px; margin-bottom: 10px; min-width: 0;
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .field label, label.ctrl-lbl { font-size: 11px; font-weight: 600; color: var(--muted); }
   button.btn, select.inp, input.inp {
     font-family: var(--sans); font-size: 12px; font-weight: 600;
     padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border);
     background: var(--surface-2); color: var(--ink); cursor: pointer;
-    max-width: 100%; min-width: 0;
+    max-width: 100%; min-width: 0; width: auto;
   }
+  .field input.inp, .field select.inp { width: 100%; }
   input.inp, select.inp { cursor: text; font-family: var(--mono); }
   button.btn.primary { background: var(--accent); color: #0B0E14; border-color: var(--accent); }
   [data-theme="light"] button.btn.primary { color: #F8FAFC; }
@@ -119,7 +126,7 @@ export function renderStudioHtml(version: string, workspaceName: string): string
   }
   .dropzone.drag { border-color: var(--accent); color: var(--ink); }
   .kpi-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
     gap: 10px; margin-bottom: 12px; min-width: 0;
   }
   .kpi {
@@ -127,11 +134,12 @@ export function renderStudioHtml(version: string, workspaceName: string): string
     border-radius: 10px; padding: 12px; min-width: 0;
   }
   .kpi .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-  .kpi .val { font-family: var(--mono); font-size: 16px; font-weight: 700; margin-top: 4px; overflow-wrap: anywhere; }
+  .kpi .val { font-family: var(--mono); font-size: 15px; font-weight: 700; margin-top: 4px; overflow-wrap: anywhere; }
   .kpi .val.ok { color: var(--ok); }
   .kpi .val.err { color: var(--err); }
+  .kpi .val.warn { color: var(--warn); }
   .stmt-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     gap: 12px; min-width: 0;
   }
   .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
@@ -159,12 +167,23 @@ export function renderStudioHtml(version: string, workspaceName: string): string
     border: 1px solid var(--border); font-family: var(--mono); font-size: 11px;
     overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere;
   }
+  .diff-box {
+    margin-top: 10px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--bg); padding: 8px; overflow-x: auto; font-family: var(--mono);
+    font-size: 11px; line-height: 1.45;
+  }
+  .diff-line { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1px 6px; border-radius: 3px; }
+  .diff-add { background: var(--ok-bg); color: var(--ok); }
+  .diff-del { background: var(--err-bg); color: var(--err); }
+  .diff-hdr { color: var(--warn); font-weight: 700; }
   @media (max-width: 520px) {
     .shell { padding: 10px; }
     header { padding: 12px; }
-    .tab-btn { flex: 1 1 calc(50% - 6px); font-size: 12px; padding: 8px 6px; }
+    .pill { white-space: normal; font-size: 10px; }
+    .tab-btn { flex: 1 1 calc(50% - 6px); font-size: 11.5px; padding: 8px 6px; }
     .stmt-grid { grid-template-columns: 1fr; }
     .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>
 </head>
@@ -191,11 +210,13 @@ export function renderStudioHtml(version: string, workspaceName: string): string
     </div>
   </header>
 
+  <main>
   <nav class="tabs" role="tablist" aria-label="Studio tools">
     <button type="button" class="tab-btn" role="tab" id="tab-check" aria-selected="true" aria-controls="panel-check">Statement Auditor</button>
-    <button type="button" class="tab-btn" role="tab" id="tab-scan" aria-selected="false" aria-controls="panel-scan">Code Bug Scanner</button>
-    <button type="button" class="tab-btn" role="tab" id="tab-ledger" aria-selected="false" aria-controls="panel-ledger">SHA-256 Ledger</button>
-    <button type="button" class="tab-btn" role="tab" id="tab-ai" aria-selected="false" aria-controls="panel-ai">AI Guardrail &amp; Tax</button>
+    <button type="button" class="tab-btn" role="tab" id="tab-scan" aria-selected="false" aria-controls="panel-scan">Code Scanner &amp; Auto-Fix</button>
+    <button type="button" class="tab-btn" role="tab" id="tab-ledger" aria-selected="false" aria-controls="panel-ledger">SHA-256 Ledger &amp; Exports</button>
+    <button type="button" class="tab-btn" role="tab" id="tab-metrics" aria-selected="false" aria-controls="panel-metrics">SaaS Runway &amp; MRR</button>
+    <button type="button" class="tab-btn" role="tab" id="tab-ai" aria-selected="false" aria-controls="panel-ai">AI Guardrail &amp; Global Tax</button>
   </nav>
 
   <!-- TAB 1: STATEMENT AUDITOR -->
@@ -209,15 +230,28 @@ export function renderStudioHtml(version: string, workspaceName: string): string
         <button type="button" class="btn" id="sample-dup">Duplicate + Drift</button>
         <button type="button" class="btn" id="sample-dde">Hostile DDE</button>
         <button type="button" class="btn" id="sample-ofx">OFX Bank</button>
-        <input type="file" id="check-file-input" accept=".csv,.ofx,.qfx,.xml,.txt" class="inp" aria-label="Choose statement file" />
+      </div>
+      <div class="field-grid">
+        <div class="field">
+          <label for="check-file-input">Upload Statement File</label>
+          <input type="file" id="check-file-input" accept=".csv,.ofx,.qfx,.xml,.txt" class="inp" />
+        </div>
+        <div class="field">
+          <label for="check-filename">Filename Hint</label>
+          <input type="text" id="check-filename" class="inp" value="stripe-balance-usd.csv" />
+        </div>
       </div>
       <div class="btn-row">
-        <input type="text" id="check-filename" class="inp" value="stripe-balance-usd.csv" aria-label="Filename hint" />
         <button type="button" class="btn primary" id="btn-run-check">Run Strict Audit</button>
+        <button type="button" class="btn" id="btn-check-cert">Download SHA-256 HTML Certificate</button>
         <button type="button" class="btn" id="btn-check-copy-md">Copy PR Markdown</button>
         <button type="button" class="btn" id="btn-check-dl-json">Download JSON</button>
       </div>
-      <textarea id="check-input" aria-label="Statement text"></textarea>
+      <div class="field">
+        <label for="check-input">Statement Content (CSV / OFX / XML)</label>
+        <textarea id="check-input"></textarea>
+      </div>
+      <div class="status-line" id="check-cert-status" style="display:none;"></div>
     </div>
     <div class="card" id="check-results-card">
       <div class="kpi-grid" id="check-kpis"></div>
@@ -226,22 +260,31 @@ export function renderStudioHtml(version: string, workspaceName: string): string
     </div>
   </section>
 
-  <!-- TAB 2: CODE BUG SCANNER -->
+  <!-- TAB 2: CODE SCANNER & AUTO-FIX -->
   <section class="panel" id="panel-scan" role="tabpanel" aria-labelledby="tab-scan">
     <div class="card">
-      <h2>Deterministic Financial Code Scanner (<code>FIN-001</code>..<code>FIN-010</code>)</h2>
-      <p class="hint">Scan your local workspace folder directly or paste TS/JS/Python/SQL code to detect float drift, missing idempotency, mutable ledgers, raw CSV joins, and cross-currency SUM() bugs.</p>
+      <h2>Deterministic Financial Code Scanner &amp; Safe Auto-Fix (<code>FIN-001</code>..<code>FIN-010</code>)</h2>
+      <p class="hint">Scan your local workspace or paste TS/JS/Python/SQL code, preview provably safe deterministic codemods, and export SARIF 2.1.0 or an offline SHA-256 HTML Audit Certificate.</p>
       <div class="btn-row">
         <button type="button" class="btn primary" id="btn-scan-workspace">Scan Local Workspace</button>
         <button type="button" class="btn" id="btn-load-buggy-code">Load Buggy Billing Sample</button>
         <button type="button" class="btn" id="btn-scan-snippet">Scan Pasted Code</button>
+        <button type="button" class="btn ok" id="btn-preview-autofix">Preview Safe Auto-Fix Diff</button>
+        <button type="button" class="btn" id="btn-scan-cert">Download SHA-256 HTML Certificate</button>
         <button type="button" class="btn" id="btn-scan-dl-sarif">Download SARIF 2.1.0</button>
         <button type="button" class="btn" id="btn-scan-copy-md">Copy Markdown</button>
       </div>
-      <div class="btn-row">
-        <input type="text" id="scan-filename" class="inp" value="billing.ts" aria-label="Code filename" />
+      <div class="field" style="margin-bottom:10px;">
+        <label for="scan-filename">Code Filename</label>
+        <input type="text" id="scan-filename" class="inp" value="billing.ts" />
       </div>
-      <textarea id="scan-input" aria-label="Code snippet to scan"></textarea>
+      <div class="field">
+        <label for="scan-input">Source Code Snippet (TS / JS / Python / SQL)</label>
+        <textarea id="scan-input"></textarea>
+      </div>
+      <div class="status-line" id="scan-autofix-status" style="display:none;"></div>
+      <div class="diff-box" id="scan-autofix-diff" style="display:none;"></div>
+      <div class="status-line" id="scan-cert-status" style="display:none;"></div>
     </div>
     <div class="card">
       <div class="kpi-grid" id="scan-kpis"></div>
@@ -250,17 +293,21 @@ export function renderStudioHtml(version: string, workspaceName: string): string
     </div>
   </section>
 
-  <!-- TAB 3: SHA-256 LEDGER -->
+  <!-- TAB 3: SHA-256 LEDGER & EXPORTS -->
   <section class="panel" id="panel-ledger" role="tabpanel" aria-labelledby="tab-ledger">
     <div class="card">
-      <h2>SHA-256 Hash-Chained Ledger &amp; Live Financial Statements</h2>
-      <p class="hint">Every entry is deep-frozen and sealed with synchronous FIPS 180-4 SHA-256. Simulate a 1-cent tamper to watch integrity verification pinpoint the exact broken block.</p>
+      <h2>SHA-256 Hash-Chained Ledger &amp; Accounting Exports</h2>
+      <p class="hint">Every entry is deep-frozen and sealed with synchronous FIPS 180-4 SHA-256. Simulate a 1-cent tamper or export strictly balanced, DDE-neutralized QuickBooks <code>.iif</code> and Xero <code>.csv</code> journals.</p>
       <div class="btn-row">
         <button type="button" class="btn ok" id="btn-ledger-post">+ Post Balanced Entry</button>
         <button type="button" class="btn danger" id="btn-ledger-tamper">Simulate 1-Cent Tamper</button>
         <button type="button" class="btn" id="btn-ledger-reset">Reset Clean Chain</button>
+        <button type="button" class="btn primary" id="btn-export-qbo">Download QuickBooks .iif</button>
+        <button type="button" class="btn primary" id="btn-export-xero">Download Xero .csv</button>
       </div>
       <div class="status-line" id="ledger-chain-status">Loading chain...</div>
+      <div class="status-line" id="ledger-export-status" style="display:none;"></div>
+      <pre class="code-out" id="ledger-export-preview" style="display:none;margin-top:8px;"></pre>
     </div>
     <div class="card">
       <div class="stmt-grid" id="ledger-statements"></div>
@@ -271,13 +318,80 @@ export function renderStudioHtml(version: string, workspaceName: string): string
     </div>
   </section>
 
-  <!-- TAB 4: AI GUARDRAIL & TAX -->
+  <!-- TAB 4: SAAS RUNWAY & MRR -->
+  <section class="panel" id="panel-metrics" role="tabpanel" aria-labelledby="tab-metrics">
+    <div class="card">
+      <h2>Pure-<code>BigInt</code> SaaS Runway, MRR, NRR &amp; Burn Multiple</h2>
+      <p class="hint">Zero float drift, zero division-by-zero crashes. Returns exact <code>DEFAULT_ALIVE</code>, <code>HEALTHY</code>, <code>CAUTION</code>, <code>CRITICAL</code>, or <code>DEPLETED</code> status plus <code>INFINITE</code> Quick Ratio on zero churn.</p>
+      <div class="btn-row">
+        <button type="button" class="btn" id="preset-metrics-healthy">Healthy Growth</button>
+        <button type="button" class="btn" id="preset-metrics-alive">Default Alive</button>
+        <button type="button" class="btn" id="preset-metrics-critical">Critical Runway</button>
+        <button type="button" class="btn primary" id="btn-run-metrics">Calculate Exact Metrics</button>
+      </div>
+      <div class="field-grid">
+        <div class="field">
+          <label for="m-currency">Currency</label>
+          <select id="m-currency" class="inp">
+            <option value="USD">USD ($)</option>
+            <option value="EUR">EUR (€)</option>
+            <option value="GBP">GBP (£)</option>
+            <option value="INR">INR (₹)</option>
+            <option value="AED">AED</option>
+            <option value="SGD">SGD (S$)</option>
+            <option value="JPY">JPY (¥)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="m-cash">Cash Balance</label>
+          <input type="text" id="m-cash" class="inp" value="500000" />
+        </div>
+        <div class="field">
+          <label for="m-burn">Monthly Gross Burn</label>
+          <input type="text" id="m-burn" class="inp" value="45000" />
+        </div>
+        <div class="field">
+          <label for="m-rev">Monthly Revenue</label>
+          <input type="text" id="m-rev" class="inp" value="15000" />
+        </div>
+        <div class="field">
+          <label for="m-start-mrr">Starting MRR</label>
+          <input type="text" id="m-start-mrr" class="inp" value="100000" />
+        </div>
+        <div class="field">
+          <label for="m-new-mrr">New MRR</label>
+          <input type="text" id="m-new-mrr" class="inp" value="12000" />
+        </div>
+        <div class="field">
+          <label for="m-exp-mrr">Expansion MRR</label>
+          <input type="text" id="m-exp-mrr" class="inp" value="18000" />
+        </div>
+        <div class="field">
+          <label for="m-con-mrr">Contraction MRR</label>
+          <input type="text" id="m-con-mrr" class="inp" value="2000" />
+        </div>
+        <div class="field">
+          <label for="m-churn-mrr">Churned MRR</label>
+          <input type="text" id="m-churn-mrr" class="inp" value="3000" />
+        </div>
+      </div>
+      <div class="status-line" id="metrics-status">Ready.</div>
+    </div>
+    <div class="card">
+      <div class="kpi-grid" id="metrics-kpis"></div>
+    </div>
+  </section>
+
+  <!-- TAB 5: AI GUARDRAIL & GLOBAL TAX -->
   <section class="panel" id="panel-ai" role="tabpanel" aria-labelledby="tab-ai">
     <div class="card">
       <h2>LLM Hallucination Catcher (<code>verifyAgentFinancialOutput</code>)</h2>
       <p class="hint">Compare free-text AI output and structured claims against pure-BigInt ground truth. Missing ground truth returns <code>REFUSE_TO_GUESS</code>.</p>
-      <textarea id="ai-agent-text" aria-label="AI agent output text" style="min-height: 84px;"></textarea>
-      <div class="btn-row" style="margin-top: 8px;">
+      <div class="field" style="margin-bottom:8px;">
+        <label for="ai-agent-text">AI Agent Output Text</label>
+        <textarea id="ai-agent-text" style="min-height: 84px;"></textarea>
+      </div>
+      <div class="btn-row">
         <button type="button" class="btn primary" id="btn-ai-verify">Verify Agent Output</button>
       </div>
       <div class="status-line" id="ai-verdict">Click Verify Agent Output to inspect claims.</div>
@@ -286,22 +400,37 @@ export function renderStudioHtml(version: string, workspaceName: string): string
 
     <div class="card">
       <h2>Global Pure-BigInt Tax Estimator &amp; <code>money().allocate()</code> Splitter</h2>
+      <div class="field-grid">
+        <div class="field">
+          <label for="tax-region">Tax Jurisdiction</label>
+          <select id="tax-region" class="inp">
+            <option value="US">US (2026 Federal)</option>
+            <option value="UK">UK (2026-27 + VAT)</option>
+            <option value="EU_GLOBAL">EU / Global (VAT Split)</option>
+            <option value="IN">India (TY 2026-27)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="tax-profit">Annual Profit or Gross</label>
+          <input type="text" id="tax-profit" class="inp" value="150000" />
+        </div>
+        <div class="field">
+          <label for="alloc-amount">Amount to Allocate</label>
+          <input type="text" id="alloc-amount" class="inp" value="$10.00" />
+        </div>
+        <div class="field">
+          <label for="alloc-ratios">Allocation Ratios</label>
+          <input type="text" id="alloc-ratios" class="inp" value="1,1,1" />
+        </div>
+      </div>
       <div class="btn-row">
-        <select id="tax-region" class="inp" aria-label="Tax jurisdiction">
-          <option value="US">US (2026 Federal)</option>
-          <option value="UK">UK (2026-27 + VAT)</option>
-          <option value="EU_GLOBAL">EU / Global (VAT Split)</option>
-          <option value="IN">India (TY 2026-27)</option>
-        </select>
-        <input type="text" id="tax-profit" class="inp" value="150000" aria-label="Annual profit or gross" />
-        <input type="text" id="alloc-amount" class="inp" value="$10.00" aria-label="Amount to allocate" />
-        <input type="text" id="alloc-ratios" class="inp" value="1,1,1" aria-label="Allocation ratios" />
         <button type="button" class="btn primary" id="btn-run-tax">Compute Exact</button>
       </div>
       <div class="status-line" id="tax-summary">Indicative estimate — verify with a licensed CPA / CA / tax advisor.</div>
       <pre class="code-out" id="tax-output" style="margin-top: 8px;"></pre>
     </div>
   </section>
+  </main>
 </div>
 
 <script>
@@ -387,6 +516,19 @@ export function renderStudioHtml(version: string, workspaceName: string): string
     return tbl;
   }
 
+  function renderDiff(container, unifiedDiff) {
+    clear(container);
+    var lines = String(unifiedDiff || "").split("\\n");
+    lines.forEach(function (line) {
+      var cls = "diff-line";
+      if (line.startsWith("+") && !line.startsWith("+++")) cls += " diff-add";
+      else if (line.startsWith("-") && !line.startsWith("---")) cls += " diff-del";
+      else if (line.startsWith("@@") || line.startsWith("---") || line.startsWith("+++")) cls += " diff-hdr";
+      container.appendChild(el("div", cls, line));
+    });
+    container.style.display = "block";
+  }
+
   // Theme toggle (in-memory only)
   var themeBtn = document.getElementById("theme-toggle");
   themeBtn.addEventListener("click", function () {
@@ -396,8 +538,8 @@ export function renderStudioHtml(version: string, workspaceName: string): string
     themeBtn.textContent = next === "dark" ? "Light Mode" : "Dark Mode";
   });
 
-  // Tab switcher
-  var tabIds = ["check", "scan", "ledger", "ai"];
+  // Tab switcher (5 tabs)
+  var tabIds = ["check", "scan", "ledger", "metrics", "ai"];
   function selectTab(id) {
     tabIds.forEach(function (t) {
       var btn = document.getElementById("tab-" + t);
@@ -429,12 +571,14 @@ export function renderStudioHtml(version: string, workspaceName: string): string
     var buckets = document.getElementById("check-buckets");
     clear(buckets);
     if (r.currencySummaries.length > 0) {
-      buckets.appendChild(makeTable(
+      var bw = el("div", "table-wrap");
+      bw.appendChild(makeTable(
         ["Currency", "Txns", "Inflows", "Outflows", "Fees", "Net Flow"],
         r.currencySummaries.map(function (c) {
           return [c.currency, c.transactionCount, c.formattedInflows, c.formattedOutflows, c.formattedFees, c.formattedNetFlow];
         })
       ));
+      buckets.appendChild(bw);
     }
 
     var findings = document.getElementById("check-findings");
@@ -451,12 +595,30 @@ export function renderStudioHtml(version: string, workspaceName: string): string
     }
   }
 
-  document.getElementById("btn-run-check").addEventListener("click", function () { runCheck().catch(showCheckErr); });
   function showCheckErr(err) {
     var findings = document.getElementById("check-findings");
     clear(findings);
     findings.appendChild(el("div", "status-line", "Error: " + err.message));
   }
+
+  document.getElementById("btn-run-check").addEventListener("click", function () { runCheck().catch(showCheckErr); });
+  document.getElementById("btn-check-cert").addEventListener("click", function () {
+    var content = document.getElementById("check-input").value;
+    var filenameHint = document.getElementById("check-filename").value || "statement.csv";
+    var st = document.getElementById("check-cert-status");
+    postJson("/api/certificate", { kind: "check", content: content, filenameHint: filenameHint })
+      .then(function (data) {
+        st.style.display = "block";
+        st.style.color = data.verified ? "var(--ok)" : "var(--err)";
+        st.textContent = "Certificate sealed & verified=" + data.verified + " (SHA-256: " + String(data.sha256 || "").slice(0, 16) + "...)";
+        downloadFile(data.filename, data.html, "text/html; charset=utf-8");
+      })
+      .catch(function (err) {
+        st.style.display = "block";
+        st.style.color = "var(--err)";
+        st.textContent = "Certificate error: " + err.message;
+      });
+  });
   document.getElementById("btn-check-copy-md").addEventListener("click", function () {
     if (state.lastCheck) copyText(state.lastCheck.markdown);
   });
@@ -503,7 +665,7 @@ export function renderStudioHtml(version: string, workspaceName: string): string
     reader.readAsText(file);
   });
 
-  // Tab 2: Code Bug Scanner
+  // Tab 2: Code Scanner & Auto-Fix
   function renderScan(data) {
     state.lastScan = data;
     var r = data.report;
@@ -557,6 +719,47 @@ export function renderStudioHtml(version: string, workspaceName: string): string
     var filePath = document.getElementById("scan-filename").value || "snippet.ts";
     postJson("/api/scan", { files: [{ filePath: filePath, content: content }] }).then(renderScan).catch(function () {});
   });
+  document.getElementById("btn-preview-autofix").addEventListener("click", function () {
+    var source = document.getElementById("scan-input").value;
+    var filePath = document.getElementById("scan-filename").value || "snippet.ts";
+    var st = document.getElementById("scan-autofix-status");
+    var diffBox = document.getElementById("scan-autofix-diff");
+    postJson("/api/autofix", { source: source, filePath: filePath })
+      .then(function (data) {
+        st.style.display = "block";
+        st.style.color = data.appliedCount > 0 ? "var(--ok)" : "var(--warn)";
+        st.textContent = "Auto-Fix Preview: applied=" + data.appliedCount + " · manual=" + data.manualFindings.length + " · remaining=" + data.remainingFindings.length;
+        if (data.unifiedDiff) {
+          renderDiff(diffBox, data.unifiedDiff);
+        } else {
+          clear(diffBox);
+          diffBox.appendChild(el("div", "diff-line", "No provably safe codemod applicable (review manual findings below)."));
+          diffBox.style.display = "block";
+        }
+      })
+      .catch(function (err) {
+        st.style.display = "block";
+        st.style.color = "var(--err)";
+        st.textContent = "Auto-Fix error: " + err.message;
+      });
+  });
+  document.getElementById("btn-scan-cert").addEventListener("click", function () {
+    var content = document.getElementById("scan-input").value;
+    var filePath = document.getElementById("scan-filename").value || "snippet.ts";
+    var st = document.getElementById("scan-cert-status");
+    postJson("/api/certificate", { kind: "scan", files: [{ filePath: filePath, content: content }] })
+      .then(function (data) {
+        st.style.display = "block";
+        st.style.color = data.verified ? "var(--ok)" : "var(--err)";
+        st.textContent = "Scan certificate verified=" + data.verified + " (SHA-256: " + String(data.sha256 || "").slice(0, 16) + "...)";
+        downloadFile(data.filename, data.html, "text/html; charset=utf-8");
+      })
+      .catch(function (err) {
+        st.style.display = "block";
+        st.style.color = "var(--err)";
+        st.textContent = "Certificate error: " + err.message;
+      });
+  });
   document.getElementById("btn-scan-dl-sarif").addEventListener("click", function () {
     if (state.lastScan) downloadFile("suranyx-scan.sarif", state.lastScan.sarif, "application/sarif+json");
   });
@@ -564,7 +767,7 @@ export function renderStudioHtml(version: string, workspaceName: string): string
     if (state.lastScan) copyText(state.lastScan.markdown);
   });
 
-  // Tab 3: SHA-256 Ledger & Statements
+  // Tab 3: SHA-256 Ledger & Exports
   async function evaluateLedger() {
     var payload = { currency: "USD", entries: state.ledgerEntries };
     if (state.tamperIndex !== null) {
@@ -584,23 +787,29 @@ export function renderStudioHtml(version: string, workspaceName: string): string
     var grid = document.getElementById("ledger-statements");
     clear(grid);
     var tbCard = el("div", "card"); tbCard.appendChild(el("h2", "", "Trial Balance (drift=" + data.trialBalance.driftMinor + "n)"));
-    tbCard.appendChild(makeTable(["Account", "Debits", "Credits"], data.trialBalance.rows.map(function (r) {
+    var tbWrap = el("div", "table-wrap");
+    tbWrap.appendChild(makeTable(["Account", "Debits", "Credits"], data.trialBalance.rows.map(function (r) {
       return [r.accountCode + " " + r.accountName, r.formattedDebits, r.formattedCredits];
     })));
+    tbCard.appendChild(tbWrap);
     var pnlCard = el("div", "card"); pnlCard.appendChild(el("h2", "", "Income Statement (Net " + data.incomeStatement.formattedNetIncome + ")"));
-    pnlCard.appendChild(makeTable(["Line", "Amount"], [
+    var pnlWrap = el("div", "table-wrap");
+    pnlWrap.appendChild(makeTable(["Line", "Amount"], [
       ["Revenue", data.incomeStatement.formattedTotalRevenue],
       ["Expenses", data.incomeStatement.formattedTotalExpenses],
       ["Net Income", data.incomeStatement.formattedNetIncome]
     ]));
+    pnlCard.appendChild(pnlWrap);
     var bsCard = el("div", "card"); bsCard.appendChild(el("h2", "", "Balance Sheet (drift=" + data.balanceSheet.driftMinor + "n)"));
-    bsCard.appendChild(makeTable(["Section", "Amount"], [
+    var bsWrap = el("div", "table-wrap");
+    bsWrap.appendChild(makeTable(["Section", "Amount"], [
       ["Assets", data.balanceSheet.formattedTotalAssets],
       ["Liabilities", data.balanceSheet.formattedTotalLiabilities],
       ["Base Equity", data.balanceSheet.formattedBaseEquity],
       ["Retained Earnings", data.balanceSheet.formattedRetainedEarnings],
       ["Liabilities + Equity", data.balanceSheet.formattedTotalLiabilitiesAndEquity]
     ]));
+    bsCard.appendChild(bsWrap);
     grid.appendChild(tbCard); grid.appendChild(pnlCard); grid.appendChild(bsCard);
 
     var tblWrap = document.getElementById("ledger-entries-table");
@@ -611,6 +820,25 @@ export function renderStudioHtml(version: string, workspaceName: string): string
         return [String(e.seq), e.idempotencyKey, e.description, String(e.entryHash).slice(0, 14) + "..."];
       })
     ));
+  }
+
+  function exportLedger(format) {
+    var st = document.getElementById("ledger-export-status");
+    var pre = document.getElementById("ledger-export-preview");
+    postJson("/api/ledger/export", { format: format, currency: "USD", entries: state.ledgerEntries })
+      .then(function (data) {
+        st.style.display = "block";
+        st.style.color = "var(--ok)";
+        st.textContent = "Exported " + data.filename + " (" + data.entryCount + " balanced entries, 0n drift, DDE-safe)";
+        pre.style.display = "block";
+        pre.textContent = data.content;
+        downloadFile(data.filename, data.content, data.mimeType);
+      })
+      .catch(function (err) {
+        st.style.display = "block";
+        st.style.color = "var(--err)";
+        st.textContent = "Export error: " + err.message;
+      });
   }
 
   document.getElementById("btn-ledger-post").addEventListener("click", function () {
@@ -639,8 +867,74 @@ export function renderStudioHtml(version: string, workspaceName: string): string
     }
     evaluateLedger().catch(function () {});
   });
+  document.getElementById("btn-export-qbo").addEventListener("click", function () { exportLedger("qbo-iif"); });
+  document.getElementById("btn-export-xero").addEventListener("click", function () { exportLedger("xero-csv"); });
 
-  // Tab 4: AI Guardrail & Global Tax
+  // Tab 4: SaaS Runway & MRR
+  function applyMetricsPreset(key) {
+    if (!state.fixtures || !state.fixtures.saasMetricsPresets) return;
+    var p = state.fixtures.saasMetricsPresets[key];
+    if (!p) return;
+    document.getElementById("m-currency").value = p.currency;
+    document.getElementById("m-cash").value = p.cashBalance;
+    document.getElementById("m-burn").value = p.monthlyGrossBurn;
+    document.getElementById("m-rev").value = p.monthlyRevenue;
+    document.getElementById("m-start-mrr").value = p.startingMrr;
+    document.getElementById("m-new-mrr").value = p.newMrr;
+    document.getElementById("m-exp-mrr").value = p.expansionMrr;
+    document.getElementById("m-con-mrr").value = p.contractionMrr;
+    document.getElementById("m-churn-mrr").value = p.churnedMrr;
+    runMetrics().catch(function () {});
+  }
+
+  async function runMetrics() {
+    var payload = {
+      currency: document.getElementById("m-currency").value,
+      cashBalance: document.getElementById("m-cash").value,
+      monthlyGrossBurn: document.getElementById("m-burn").value,
+      monthlyRevenue: document.getElementById("m-rev").value,
+      startingMrr: document.getElementById("m-start-mrr").value,
+      newMrr: document.getElementById("m-new-mrr").value,
+      expansionMrr: document.getElementById("m-exp-mrr").value,
+      contractionMrr: document.getElementById("m-con-mrr").value,
+      churnedMrr: document.getElementById("m-churn-mrr").value
+    };
+    var data = await postJson("/api/metrics", payload);
+    var rw = data.runway;
+    var g = data.growth;
+    var st = document.getElementById("metrics-status");
+    var tone = (rw.status === "DEFAULT_ALIVE" || rw.status === "HEALTHY") ? "ok" : (rw.status === "CAUTION" ? "warn" : "err");
+    st.style.color = tone === "ok" ? "var(--ok)" : (tone === "warn" ? "var(--warn)" : "var(--err)");
+    st.textContent = "Status: " + rw.status + " · Runway: " + rw.runwayLabel + (rw.burnMultipleLabel ? " · Burn Multiple: " + rw.burnMultipleLabel : "");
+
+    var kpis = document.getElementById("metrics-kpis");
+    clear(kpis);
+    addKpi(kpis, "Runway Status", rw.status, tone);
+    addKpi(kpis, "Cash Runway", rw.runwayLabel, tone);
+    addKpi(kpis, "Net Burn / Mo", rw.isProfitable ? ("+" + rw.formatted.monthlyNetSurplus + " surplus") : rw.formatted.monthlyNetBurn, rw.isProfitable ? "ok" : "");
+    addKpi(kpis, "Burn Multiple", rw.burnMultipleLabel || "N/A", "");
+    if (g) {
+      addKpi(kpis, "Ending MRR", g.formatted.endingMrr, "");
+      addKpi(kpis, "Ending ARR", g.formatted.endingArr, "");
+      addKpi(kpis, "NRR", g.formatted.nrr || "N/A", "");
+      addKpi(kpis, "GRR (cap 100%)", g.formatted.grr || "N/A", "");
+      addKpi(kpis, "Gross MRR Churn", g.formatted.grossMrrChurn || "N/A", "");
+      addKpi(kpis, "Quick Ratio", g.quickRatioLabel, g.quickRatioLabel === "INFINITE" ? "ok" : "");
+    }
+  }
+
+  document.getElementById("preset-metrics-healthy").addEventListener("click", function () { applyMetricsPreset("healthy"); });
+  document.getElementById("preset-metrics-alive").addEventListener("click", function () { applyMetricsPreset("defaultAlive"); });
+  document.getElementById("preset-metrics-critical").addEventListener("click", function () { applyMetricsPreset("critical"); });
+  document.getElementById("btn-run-metrics").addEventListener("click", function () {
+    runMetrics().catch(function (err) {
+      var st = document.getElementById("metrics-status");
+      st.style.color = "var(--err)";
+      st.textContent = "Metrics error: " + err.message;
+    });
+  });
+
+  // Tab 5: AI Guardrail & Global Tax
   async function runGuardrail() {
     var agentText = document.getElementById("ai-agent-text").value;
     var gt = state.fixtures ? state.fixtures.guardrailSample.groundTruth : {};
@@ -700,7 +994,7 @@ export function renderStudioHtml(version: string, workspaceName: string): string
       document.getElementById("scan-input").value = fx.codeSamples.files[0].content;
       state.ledgerEntries = fx.ledgerEntries.slice();
       document.getElementById("ai-agent-text").value = fx.guardrailSample.agentText;
-      return Promise.all([runCheck(), evaluateLedger()]);
+      return Promise.all([runCheck(), evaluateLedger(), runMetrics()]);
     })
     .catch(function () {});
 })();

@@ -207,6 +207,66 @@ export const GUARDRAIL_DEMO_GROUND_TRUTH = {
   hosting: "$1,250.00",
 };
 
+export interface StudioSaasMetricsPreset {
+  readonly label: string;
+  readonly currency: GlobalCurrencyCode;
+  readonly cashBalance: string;
+  readonly monthlyGrossBurn: string;
+  readonly monthlyRevenue: string;
+  readonly startingMrr: string;
+  readonly newMrr: string;
+  readonly expansionMrr: string;
+  readonly contractionMrr: string;
+  readonly churnedMrr: string;
+  readonly startingCustomers: number;
+  readonly churnedCustomers: number;
+}
+
+export const SAAS_METRICS_PRESETS: Readonly<Record<"healthy" | "defaultAlive" | "critical", StudioSaasMetricsPreset>> = {
+  healthy: {
+    label: "Healthy Growth",
+    currency: "USD",
+    cashBalance: "500000",
+    monthlyGrossBurn: "45000",
+    monthlyRevenue: "15000",
+    startingMrr: "100000",
+    newMrr: "12000",
+    expansionMrr: "18000",
+    contractionMrr: "2000",
+    churnedMrr: "3000",
+    startingCustomers: 120,
+    churnedCustomers: 2,
+  },
+  defaultAlive: {
+    label: "Default Alive",
+    currency: "USD",
+    cashBalance: "250000",
+    monthlyGrossBurn: "18000",
+    monthlyRevenue: "32000",
+    startingMrr: "28000",
+    newMrr: "4000",
+    expansionMrr: "2500",
+    contractionMrr: "0",
+    churnedMrr: "0",
+    startingCustomers: 45,
+    churnedCustomers: 0,
+  },
+  critical: {
+    label: "Critical Runway",
+    currency: "USD",
+    cashBalance: "180000",
+    monthlyGrossBurn: "65000",
+    monthlyRevenue: "20000",
+    startingMrr: "20000",
+    newMrr: "2000",
+    expansionMrr: "1000",
+    contractionMrr: "1500",
+    churnedMrr: "3500",
+    startingCustomers: 30,
+    churnedCustomers: 4,
+  },
+};
+
 export function getStudioFixturesPayload() {
   return {
     statementSamples: {
@@ -239,5 +299,6 @@ export function getStudioFixturesPayload() {
       groundTruth: GUARDRAIL_DEMO_GROUND_TRUTH,
       claims: [{ label: "refund_reserve", claimed: "$420.00" }],
     },
+    saasMetricsPresets: SAAS_METRICS_PRESETS,
   };
 }

@@ -33,6 +33,10 @@
       "types": "./dist/ledger/index.d.ts",
       "import": "./dist/ledger/index.js"
     },
+    "./metrics": {
+      "types": "./dist/metrics/index.d.ts",
+      "import": "./dist/metrics/index.js"
+    },
     "./ai": {
       "types": "./dist/ai/index.d.ts",
       "import": "./dist/ai/index.js"

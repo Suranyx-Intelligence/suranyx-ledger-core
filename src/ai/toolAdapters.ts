@@ -1,10 +1,10 @@
 /**
- * @suranyx/ledger-core/ai — Zero-Dependency Multi-Provider AI Tool Adapters (10 Tools)
+ * @suranyx/ledger-core/ai — Zero-Dependency Multi-Provider AI Tool Adapters (12 Tools)
  *
  * Strictly browser-safe: zero `node:*` imports, zero wall-clock reads,
  * and zero runtime dependencies (works in browsers, Edge, Cloudflare Workers, Deno, Bun, Node).
  *
- * Compiles the canonical 10 deterministic financial tools to:
+ * Compiles the canonical 12 deterministic financial tools to:
  *   - OpenAI Chat Completions / Responses (`toOpenAITools()`)
  *   - Anthropic Claude (`toAnthropicTools()`)
  *   - Google Gemini (`toGeminiTools()`)
@@ -33,7 +33,16 @@ import {
   type LedgerAccountType,
   type LedgerSide,
 } from "../ledger/index.js";
+import {
+  calculateCashRunway,
+  calculateMrrFromSubscriptions,
+  calculateSaasGrowthMetrics,
+  type BillingInterval,
+  type SubscriptionMetricInput,
+  type SubscriptionStatus,
+} from "../metrics/index.js";
 import { parseCsvRowsLinear } from "../parsers/safeTextParsers.js";
+import { autoFixFinancialSource } from "../scan/autoFixer.js";
 import { scanFinancialFiles } from "../scan/index.js";
 import {
   TAX_STATUTORY_DISCLAIMER,
@@ -62,7 +71,9 @@ export type FinancialToolName =
   | "verify_audit_manifest"
   | "verify_agent_financial_output"
   | "audit_financial_file"
-  | "scan_financial_code";
+  | "scan_financial_code"
+  | "autofix_financial_code"
+  | "calculate_saas_metrics";
 
 export interface FinancialToolSchema {
   readonly name: FinancialToolName;
@@ -368,6 +379,82 @@ export const FINANCIAL_TOOL_SCHEMAS: readonly FinancialToolSchema[] = [
       additionalProperties: false,
     },
   },
+  {
+    name: "autofix_financial_code",
+    description:
+      "Apply provably safe deterministic codemods (FIN-004 SQL float->BIGINT, FIN-002 parseFloat->parseDecimalToMinorUnits, FIN-007 CSV template literal sanitization, FIN-008 JSON.stringify BigInt replacer) and return fixedSource, unifiedDiff, and manualFindings without touching ambiguous code.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        source: {
+          type: "string",
+          description: "TypeScript, JavaScript, or SQL source text to safely auto-fix.",
+        },
+        filePath: {
+          type: "string",
+          description: "Optional filename hint determining .sql vs .ts/.js/.cjs codemod behavior (default 'snippet.ts').",
+        },
+        ignoreRules: {
+          type: "array",
+          items: { type: "string" },
+          description: "Optional rule IDs to suppress (e.g. ['FIN-008']).",
+        },
+        onlyRules: {
+          type: "array",
+          items: { type: "string" },
+          description: "Optional allowlist restricting auto-fixes to specific rule IDs (FIN-002, FIN-004, FIN-007, FIN-008).",
+        },
+      },
+      required: ["source"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "calculate_saas_metrics",
+    description:
+      "Compute exact pure-BigInt SaaS metrics and cash runway: MRR/ARR/ARPU from subscriptions, NRR/GRR/Churn/Quick Ratio (INFINITE on zero churn), Cash Runway (DEFAULT_ALIVE/DEPLETED/CRITICAL/CAUTION/HEALTHY), and Burn Multiple with zero float drift or division-by-zero crashes.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        currency: {
+          type: "string",
+          enum: ["USD", "EUR", "GBP", "INR", "AED", "SGD", "JPY"],
+          description: "Single ISO-4217 currency code (default 'USD').",
+        },
+        cashBalance: { type: "string", description: "Current cash balance in major units (may be negative for DEPLETED)." },
+        monthlyGrossBurn: { type: "string", description: "Monthly gross burn in major units (non-negative)." },
+        monthlyRevenue: { type: "string", description: "Optional monthly revenue in major units (default '0')." },
+        netNewArr: { type: "string", description: "Optional net new ARR in major units for Burn Multiple." },
+        startingMrr: { type: "string", description: "Starting MRR in major units." },
+        newMrr: { type: "string", description: "New MRR in major units." },
+        expansionMrr: { type: "string", description: "Expansion MRR in major units." },
+        contractionMrr: { type: "string", description: "Contraction MRR in major units." },
+        churnedMrr: { type: "string", description: "Churned MRR in major units." },
+        startingCustomers: { type: "integer", minimum: 0, description: "Optional starting customer count." },
+        churnedCustomers: { type: "integer", minimum: 0, description: "Optional churned customer count." },
+        subscriptions: {
+          type: "array",
+          description: "Optional subscription items for exact MRR/ARR/ARPU normalization.",
+          items: {
+            type: "object",
+            properties: {
+              id: { type: "string" },
+              status: { type: "string", enum: ["active", "canceled", "paused", "trialing"] },
+              amount: { type: "string", description: "Recurring price in major units." },
+              amountMinor: { type: "string", description: "Optional exact integer minor units string." },
+              billingInterval: { type: "string", enum: ["monthly", "quarterly", "annual", "weekly", "custom"] },
+              intervalMonths: { type: "integer", minimum: 1 },
+              currency: { type: "string" },
+              customerId: { type: "string" },
+            },
+            required: ["id", "status", "billingInterval"],
+            additionalProperties: false,
+          },
+        },
+      },
+      additionalProperties: false,
+    },
+  },
 ];
 
 const UTF8_ENCODER = new TextEncoder();
@@ -474,7 +561,7 @@ function runBrowserSafeCsvReconcile(args: Record<string, unknown>): unknown {
 }
 
 /**
- * Execute any of the 10 canonical financial tools in pure browser-safe TypeScript.
+ * Execute any of the 12 canonical financial tools in pure browser-safe TypeScript.
  * Optionally inject Node-side handlers (`reconcileThreeWay`, `verifyAuditManifest`).
  */
 export function executeFinancialTool(
@@ -904,6 +991,160 @@ export function executeFinancialTool(
         return { ok: true, data: report };
       }
 
+      case "autofix_financial_code": {
+        if (typeof args.source !== "string" || !args.source.trim()) {
+          return { ok: false, error: "Parameter 'source' must be a non-empty string." };
+        }
+        const filePath =
+          typeof args.filePath === "string" && args.filePath.trim()
+            ? args.filePath.trim()
+            : "snippet.ts";
+        const ignoreRules = Array.isArray(args.ignoreRules)
+          ? args.ignoreRules.filter((r): r is string => typeof r === "string" && r.trim().length > 0)
+          : undefined;
+        const onlyRules = Array.isArray(args.onlyRules)
+          ? args.onlyRules.filter((r): r is string => typeof r === "string" && r.trim().length > 0)
+          : undefined;
+        const result = autoFixFinancialSource(args.source, filePath, {
+          ...(ignoreRules && ignoreRules.length > 0 ? { ignoreRules } : {}),
+          ...(onlyRules && onlyRules.length > 0 ? { onlyRules } : {}),
+        });
+        return {
+          ok: true,
+          data: {
+            filePath: result.filePath,
+            changed: result.changed,
+            appliedCount: result.appliedCount,
+            appliedFixes: result.appliedFixes,
+            fixedSource: result.fixedSource,
+            unifiedDiff: result.unifiedDiff,
+            remainingFindingsCount: result.remainingFindings.length,
+            manualFindingsCount: result.manualFindings.length,
+            manualFindings: result.manualFindings,
+          },
+        };
+      }
+
+      case "calculate_saas_metrics": {
+        const rawCur = typeof args.currency === "string" ? args.currency.trim().toUpperCase() : "USD";
+        const validCurrencies = new Set<GlobalCurrencyCode>(["USD", "EUR", "GBP", "INR", "AED", "SGD", "JPY"]);
+        if (!validCurrencies.has(rawCur as GlobalCurrencyCode)) {
+          return { ok: false, error: `Unsupported currency "${rawCur}". Expected one of USD, EUR, GBP, INR, AED, SGD, JPY.` };
+        }
+        const currency = rawCur as GlobalCurrencyCode;
+        const parseMetricMajor = (val: unknown, allowNegative: boolean, label: string): bigint => {
+          if (typeof val !== "string" || !val.trim()) {
+            throw new Error(`Parameter '${label}' must be a non-empty decimal string.`);
+          }
+          const parsed = parseDecimalToMinorUnits(val.trim(), currency).amountMinor;
+          if (!allowNegative && parsed < 0n) {
+            throw new Error(`Parameter '${label}' cannot be negative.`);
+          }
+          return parsed;
+        };
+
+        const out: Record<string, unknown> = { currency };
+        let computedNetNewArrMinor: bigint | undefined;
+
+        if (args.subscriptions !== undefined) {
+          if (!Array.isArray(args.subscriptions)) {
+            return { ok: false, error: "Parameter 'subscriptions' must be an array." };
+          }
+          const validStatuses = new Set(["active", "canceled", "paused", "trialing"]);
+          const validIntervals = new Set(["monthly", "quarterly", "annual", "weekly", "custom"]);
+          const subs: SubscriptionMetricInput[] = [];
+          for (let i = 0; i < args.subscriptions.length; i += 1) {
+            const raw = args.subscriptions[i];
+            if (!isRecord(raw)) return { ok: false, error: `subscriptions[${i}] must be an object.` };
+            const id = typeof raw.id === "string" && raw.id.trim() ? raw.id.trim() : "";
+            const status = typeof raw.status === "string" && validStatuses.has(raw.status) ? (raw.status as SubscriptionStatus) : null;
+            const billingInterval =
+              typeof raw.billingInterval === "string" && validIntervals.has(raw.billingInterval)
+                ? (raw.billingInterval as BillingInterval)
+                : null;
+            const subCur =
+              typeof raw.currency === "string" && raw.currency.trim()
+                ? (raw.currency.trim().toUpperCase() as GlobalCurrencyCode)
+                : currency;
+            if (!id || !status || !billingInterval) {
+              return { ok: false, error: `subscriptions[${i}] requires valid id, status, and billingInterval.` };
+            }
+            if (!validCurrencies.has(subCur)) {
+              return { ok: false, error: `subscriptions[${i}] has unsupported currency "${subCur}".` };
+            }
+            let amountMinor: bigint;
+            if (typeof raw.amountMinor === "string" && /^-?\d+$/.test(raw.amountMinor.trim())) {
+              amountMinor = BigInt(raw.amountMinor.trim());
+            } else if (typeof raw.amount === "string" && raw.amount.trim()) {
+              amountMinor = parseDecimalToMinorUnits(raw.amount.trim(), subCur).amountMinor;
+            } else {
+              return { ok: false, error: `subscriptions[${i}] requires 'amount' or integer string 'amountMinor'.` };
+            }
+            subs.push({
+              id,
+              status,
+              amountMinor,
+              billingInterval,
+              currency: subCur,
+              ...(typeof raw.intervalMonths === "number" ? { intervalMonths: raw.intervalMonths } : {}),
+              ...(typeof raw.customerId === "string" ? { customerId: raw.customerId } : {}),
+            });
+          }
+          out.mrr = calculateMrrFromSubscriptions(subs, currency);
+        }
+
+        const hasGrowth =
+          args.startingMrr !== undefined ||
+          args.newMrr !== undefined ||
+          args.expansionMrr !== undefined ||
+          args.contractionMrr !== undefined ||
+          args.churnedMrr !== undefined;
+        if (hasGrowth) {
+          const growth = calculateSaasGrowthMetrics({
+            currency,
+            startingMrrMinor: args.startingMrr !== undefined ? parseMetricMajor(args.startingMrr, false, "startingMrr") : 0n,
+            newMrrMinor: args.newMrr !== undefined ? parseMetricMajor(args.newMrr, false, "newMrr") : 0n,
+            expansionMrrMinor: args.expansionMrr !== undefined ? parseMetricMajor(args.expansionMrr, false, "expansionMrr") : 0n,
+            contractionMrrMinor: args.contractionMrr !== undefined ? parseMetricMajor(args.contractionMrr, false, "contractionMrr") : 0n,
+            churnedMrrMinor: args.churnedMrr !== undefined ? parseMetricMajor(args.churnedMrr, false, "churnedMrr") : 0n,
+            ...(typeof args.startingCustomers === "number" ? { startingCustomers: args.startingCustomers } : {}),
+            ...(typeof args.churnedCustomers === "number" ? { churnedCustomers: args.churnedCustomers } : {}),
+          });
+          computedNetNewArrMinor = growth.netNewArrMinor;
+          out.growth = growth;
+        }
+
+        const hasRunway = args.cashBalance !== undefined || args.monthlyGrossBurn !== undefined;
+        if (hasRunway) {
+          if (args.cashBalance === undefined || args.monthlyGrossBurn === undefined) {
+            return { ok: false, error: "Both 'cashBalance' and 'monthlyGrossBurn' are required for runway calculation." };
+          }
+          const cashBalanceMinor = parseMetricMajor(args.cashBalance, true, "cashBalance");
+          const monthlyGrossBurnMinor = parseMetricMajor(args.monthlyGrossBurn, false, "monthlyGrossBurn");
+          const monthlyRevenueMinor =
+            args.monthlyRevenue !== undefined ? parseMetricMajor(args.monthlyRevenue, false, "monthlyRevenue") : 0n;
+          const netNewArrMinor =
+            args.netNewArr !== undefined
+              ? parseMetricMajor(args.netNewArr, true, "netNewArr")
+              : computedNetNewArrMinor;
+          out.runway = calculateCashRunway({
+            currency,
+            cashBalanceMinor,
+            monthlyGrossBurnMinor,
+            monthlyRevenueMinor,
+            ...(netNewArrMinor !== undefined ? { netNewArrMinor } : {}),
+          });
+        }
+
+        if (!out.mrr && !out.growth && !out.runway) {
+          return {
+            ok: false,
+            error: "Provide at least one of: 'subscriptions', growth MRR fields ('startingMrr', ...), or runway ('cashBalance' + 'monthlyGrossBurn').",
+          };
+        }
+        return { ok: true, data: normalizeBigIntJson(out) };
+      }
+
       default:
         return { ok: false, error: `Unknown financial tool: ${name}` };
     }
@@ -913,7 +1154,7 @@ export function executeFinancialTool(
 }
 
 /**
- * Compile all 10 tools into OpenAI Chat Completions / Responses `tools` format.
+ * Compile all 12 tools into OpenAI Chat Completions / Responses `tools` format.
  */
 export function toOpenAITools() {
   return FINANCIAL_TOOL_SCHEMAS.map((tool) => ({
@@ -927,7 +1168,7 @@ export function toOpenAITools() {
 }
 
 /**
- * Compile all 10 tools into Anthropic Claude `tools` format.
+ * Compile all 12 tools into Anthropic Claude `tools` format.
  */
 export function toAnthropicTools() {
   return FINANCIAL_TOOL_SCHEMAS.map((tool) => ({
@@ -938,7 +1179,7 @@ export function toAnthropicTools() {
 }
 
 /**
- * Compile all 10 tools into Google Gemini `functionDeclarations` tool format.
+ * Compile all 12 tools into Google Gemini `functionDeclarations` tool format.
  */
 export function toGeminiTools() {
   return [
@@ -953,7 +1194,7 @@ export function toGeminiTools() {
 }
 
 /**
- * Compile all 10 tools into a Vercel AI SDK-compatible tool dictionary
+ * Compile all 12 tools into a Vercel AI SDK-compatible tool dictionary
  * with async `execute` handlers backed by pure-BigInt math.
  */
 export function toVercelAITools(overrides?: ExecuteToolOverrides) {

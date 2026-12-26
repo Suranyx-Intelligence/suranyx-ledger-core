@@ -431,6 +431,7 @@ describe("Financial code bug scanner (@suranyx/ledger-core/scan)", () => {
       "./scan",
       "./money",
       "./ledger",
+      "./metrics",
       "./ai",
       "./check",
       "./global",

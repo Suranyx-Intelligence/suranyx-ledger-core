@@ -29,7 +29,7 @@ Use this skill whenever you build or prompt AI financial assistants, invoicing/r
 }
 ```
 
-## Available Deterministic Tools (10)
+## Available Deterministic Tools (12)
 
 - `parse_money_exact`: Parse messy strings (`"S$499.99"`, `"₹(45,000.00)"`) into exact `BigInt` minor units.
 - `verify_double_entry_journal`: Enforce `debits === credits` per currency with `driftMinor` and `SHA-256` hash.
@@ -41,6 +41,16 @@ Use this skill whenever you build or prompt AI financial assistants, invoicing/r
 - `verify_agent_financial_output`: Audit LLM claims & prose against pure-`BigInt` ground truth (`VERIFIED`, `DRIFT_DETECTED`, `CURRENCY_MISMATCH`, `REFUSE_TO_GUESS`).
 - `audit_financial_file`: Audit Stripe, PayPal, Wise, Revolut, OFX/QFX, Mercury, Chase, HDFC & generic CSVs for drift, duplicates, DDE & XXE.
 - `scan_financial_code`: Scan TS/JS/Python/SQL source code for `FIN-001`..`FIN-010` bugs (float math, missing idempotency, mutable ledgers, raw CSV joins, cross-currency `SUM()`).
+- `autofix_financial_code`: Apply provably safe deterministic codemods (`FIN-004`, `FIN-002`, `FIN-007`, `FIN-008`) and return `fixedSource`, `unifiedDiff`, and `manualFindings` without corrupting complex ASTs.
+- `calculate_saas_metrics`: Compute exact pure-`BigInt` MRR/ARR/ARPU, NRR/GRR/Churn/Quick Ratio, Cash Runway (`DEFAULT_ALIVE`/`DEPLETED`/`CRITICAL`/`CAUTION`/`HEALTHY`), and Burn Multiple with zero division-by-zero crashes.
+
+## One-Command Universal Agent Harness
+
+```bash
+# Configure 8 coding agents (Claude, Cursor, Windsurf, Codex, Antigravity, OpenCode, Cline, Pi)
+# plus offline .agents/skills/ sync and Claude Code PostToolUse guardrail hooks
+npx -y @suranyx/ledger-core init-agent --agents all --with-skills --with-claude-hooks
+```
 
 ## Browser-Safe AI Guardrail SDK (`@suranyx/ledger-core/ai`)
 
@@ -54,4 +64,4 @@ import {
 } from "@suranyx/ledger-core/ai";
 ```
 
-Compile all 10 deterministic tools into OpenAI, Anthropic, Gemini, or Vercel AI SDK definitions with zero runtime dependencies and zero `node:*` imports.
+Compile all 12 deterministic tools into OpenAI, Anthropic, Gemini, or Vercel AI SDK definitions with zero runtime dependencies and zero `node:*` imports.

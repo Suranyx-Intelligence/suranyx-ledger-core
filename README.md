@@ -309,7 +309,15 @@ npm run new:adapter revolut-business -- --out src/adapters/bank
 
 Try the zero-backend [6-Tab Live Playground](https://suranyx-intelligence.github.io/suranyx-ledger-core/), read [`ARCHITECTURE.md`](./ARCHITECTURE.md), or run `npx tsx examples/01..14`.
 
-Governance: [`ROADMAP.md`](./ROADMAP.md) · [`SECURITY.md`](./SECURITY.md) · [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md) · [`CONTRIBUTING.md`](./CONTRIBUTING.md)
+Governance: [`OPEN_CORE_POLICY.md`](./OPEN_CORE_POLICY.md) · [`ROADMAP.md`](./ROADMAP.md) · [`SECURITY.md`](./SECURITY.md) · [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md) · [`CONTRIBUTING.md`](./CONTRIBUTING.md)
+
+---
+
+## Looking for the Full Business &amp; CA Finance OS?
+
+`@suranyx/ledger-core` is the stateless, MIT-licensed developer engine. Need persistent multi-bank cash runway, 13-week forecasting, GST/TDS compliance, CA multi-client snapshots, and the verified SURA copilot without writing code? Try the zero-signup sandbox at **https://app.suranyx.com/demo** or visit **https://www.suranyx.com**.
+
+Read the full scope split and trademark notice in the [Open-Core Boundary Policy](./OPEN_CORE_POLICY.md).
 
 ---
 

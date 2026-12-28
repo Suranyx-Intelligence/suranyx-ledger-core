@@ -272,6 +272,119 @@ if (skillErrors.length > 0) {
   skillsSpecOk = true;
 }
 
+// 8. Automated Paid-SaaS Moat Firewall (prevents proprietary Suranyx.os moats from entering MIT open core)
+function checkPaidSaasMoatFirewall() {
+  const moatErrors = [];
+  const FORBIDDEN_PKG_NAMES = [
+    "@supabase/",
+    "supabase-js",
+    "prisma",
+    "@prisma/",
+    "drizzle-orm",
+    "postgres",
+    "pg",
+    "ioredis",
+    "stripe",
+    "razorpay",
+    "resend",
+    "nodemailer",
+    "next-auth",
+    "@clerk/",
+    "twilio",
+  ];
+  const FORBIDDEN_IMPORT_RE = new RegExp(
+    String.raw`(?:\bfrom\s+["']|\bimport\s*\(\s*["']|\brequire\s*\(\s*["'])(?:@supabase\/|supabase-js|@?prisma(?:\/|$)|drizzle-orm|postgres(?:\/|$)|pg(?:\/|$)|ioredis|stripe(?:\/|$)|razorpay(?:\/|$)|resend(?:\/|$)|nodemailer|next-auth|@clerk\/|twilio(?:\/|$))`,
+    "i"
+  );
+  const FORBIDDEN_MOAT_IDENTIFIERS = [
+    /\bFORCE ROW LEVEL SECURITY\b/i,
+    /\bENABLE ROW LEVEL SECURITY\b/i,
+    /\bauth\.uid\(\)/i,
+    /\bCREATE POLICY\b/i,
+    /\bSUPABASE_SERVICE_ROLE_KEY\b/,
+    /\bDATABASE_URL\b/,
+    /\bCRON_SECRET\b/,
+    /\bRESEND_API_KEY\b/,
+    /\bSTRIPE_SECRET_KEY\b/,
+    /\bAccount Aggregator\b/i,
+    /\bFinvu\b/i,
+    /\bSetu AA\b/i,
+    /\bCuratedSandboxWorkspace\b/,
+    /\bsuraFactVerifier\b/,
+    /\bfinancialRulesEngine\b/,
+    /\binvestorSnapshot\b/,
+    /\bTIER_1_LOCAL_CPU\b/,
+    /\bGlobalDropClarityOverlay\b/,
+    /\bVerifiedSuraDrawer\b/,
+    /\bShareSnapshotModal\b/,
+  ];
+  const FORBIDDEN_SRC_FILENAME_RE = /(?:rls|supabase|tenant|billing|subscription|webhook|cron|otp|sura)/i;
+
+  // 8a. Check governance docs exist, are LF-only, and are NOT bundled into npm tarball
+  for (const docRel of ["OPEN_CORE_POLICY.md", "CONTRIBUTING.md"]) {
+    const docAbs = path.join(ROOT, docRel);
+    if (!fs.existsSync(docAbs)) {
+      moatErrors.push(`Missing required governance doc: ${docRel}`);
+    } else if (fs.readFileSync(docAbs).includes(0x0d)) {
+      moatErrors.push(`CRLF byte detected in ${docRel} (must be LF-only).`);
+    }
+    if (Array.isArray(pkg.files) && pkg.files.includes(docRel)) {
+      moatErrors.push(`${docRel} must NOT be included in package.json "files" whitelist.`);
+    }
+  }
+
+  // 8b. Check package.json dependency sections for forbidden SaaS SDKs
+  const allDeps = {
+    ...(pkg.dependencies || {}),
+    ...(pkg.devDependencies || {}),
+    ...(pkg.peerDependencies || {}),
+    ...(pkg.optionalDependencies || {}),
+  };
+  for (const depName of Object.keys(allDeps)) {
+    if (FORBIDDEN_PKG_NAMES.some((p) => (p.endsWith("/") ? depName.startsWith(p) : depName === p))) {
+      moatErrors.push(`Forbidden SaaS package "${depName}" in package.json.`);
+    }
+  }
+
+  // 8c. Scan shipped code & skill surfaces (intentionally excludes policy/release markdown docs)
+  for (const abs of files) {
+    const rel = path.relative(ROOT, abs).replace(/\\/g, "/");
+    const isScoped =
+      rel.startsWith("src/") ||
+      rel.startsWith("skills/") ||
+      rel.startsWith("recipes/") ||
+      rel.startsWith("docs/playground/") ||
+      rel === "package.json" ||
+      rel === "server.json";
+    if (!isScoped) continue;
+
+    if (rel.startsWith("src/") && FORBIDDEN_SRC_FILENAME_RE.test(path.basename(abs))) {
+      moatErrors.push(`Forbidden proprietary-style filename inside src/: ${rel}`);
+    }
+
+    let text = "";
+    try {
+      text = fs.readFileSync(abs, "utf8");
+    } catch {
+      continue;
+    }
+    if (FORBIDDEN_IMPORT_RE.test(text)) {
+      moatErrors.push(`Forbidden SaaS SDK import/require inside ${rel}`);
+    }
+    for (const pat of FORBIDDEN_MOAT_IDENTIFIERS) {
+      if (pat.test(text)) {
+        moatErrors.push(`Forbidden SaaS moat identifier (${pat.source}) inside ${rel}`);
+      }
+    }
+  }
+
+  return moatErrors;
+}
+
+const moatErrors = checkPaidSaasMoatFirewall();
+const saasMoatFirewallOk = moatErrors.length === 0;
+for (const me of moatErrors) errors.push(me);
+
 if (errors.length > 0) {
   console.error("RELEASE_VERIFIER_FAILED:");
   for (const e of errors) console.error("  -", e);
@@ -279,5 +392,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `ALL_LEAK_CHECKS_PASS (scanned ${files.length} files, dependencies={}, src/metrics + src/report + src/scan + src/money + src/ledger + src/ai + src/check + src/global + src/tax browser-safe=true, src/studio + src/initAgent.ts + src/initHooks.ts clean=true, BETA_COPY_HITS=${betaCopyHits}, CLI_SHEBANG_LF_OK=${cliShebangLfOk}, REPO_REMOTE_OK=${repoRemoteOk}, MCP_REGISTRY_META_OK=${mcpRegistryMetaOk}, SKILLS_SPEC_OK=${skillsSpecOk} (${EXPECTED_SKILLS.length}/${EXPECTED_SKILLS.length}))`
+  `ALL_LEAK_CHECKS_PASS (scanned ${files.length} files, dependencies={}, src/metrics + src/report + src/scan + src/money + src/ledger + src/ai + src/check + src/global + src/tax browser-safe=true, src/studio + src/initAgent.ts + src/initHooks.ts clean=true, BETA_COPY_HITS=${betaCopyHits}, CLI_SHEBANG_LF_OK=${cliShebangLfOk}, REPO_REMOTE_OK=${repoRemoteOk}, MCP_REGISTRY_META_OK=${mcpRegistryMetaOk}, SKILLS_SPEC_OK=${skillsSpecOk} (${EXPECTED_SKILLS.length}/${EXPECTED_SKILLS.length}), SAAS_MOAT_FIREWALL_OK=${saasMoatFirewallOk})`
 );

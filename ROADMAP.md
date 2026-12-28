@@ -25,6 +25,9 @@
 - [x] **5-Tab Local Studio** (`studio`), **6-Tab Live Browser Playground**, `5` zero-finding recipes (`recipes/`), refreshed `BENCHMARKS.md`, `11` ESM subpaths & `717/717` passing tests across `18` suites
 
 ## `v0.4.0+` — Next-Wave Growth & Ecosystem Expansion
+
+> **Scope Guardrail:** Per [`OPEN_CORE_POLICY.md`](./OPEN_CORE_POLICY.md), `v0.4.0+` stays 100% stateless, zero-dependency developer tooling — never overlapping multi-tenant `Suranyx.os` SaaS workflows (persistence/RLS, auth/billing, live bank sync, rolling 13-week workspaces, GST/TDS filing, or stateful `SURA` copilot memory).
+
 - [ ] Native VS Code / Cursor diagnostics extension powered by `./scan` & safe auto-fix quick actions
 - [ ] Python / PyPI parity package (`suranyx-ledger-core`) sharing identical pure-integer invariants
 - [ ] Pure-`BigInt` Canada, Australia, and Japan tax & consumption-tax modules

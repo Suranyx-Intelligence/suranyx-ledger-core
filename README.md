@@ -235,7 +235,7 @@ Writes JSON-RPC frames only to `stdout`; no startup banner or telemetry. All 12 
 | `autofix_financial_code` | `true` | `false` | Return deterministic codemods (`FIN-002`/`004`/`007`/`008`) and unified diff |
 | `calculate_saas_metrics` | `true` | `false` | Compute MRR/ARR/ARPU, NRR/GRR/Quick Ratio, runway status, and Burn Multiple |
 
-Official MCP Registry ID: `io.github.Suranyx-Intelligence/suranyx-ledger-core` ([`server.json`](./server.json), Glama: [`glama.json`](./glama.json)).
+Official MCP Registry ID: `io.github.Suranyx-Intelligence/suranyx-ledger-core` ([`server.json`](./server.json), [Glama listing & MCP Inspector](https://glama.ai/mcp/servers/Suranyx-Intelligence/suranyx-ledger-core) · [`glama.json`](./glama.json)).
 
 ---
 

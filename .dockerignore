@@ -1,0 +1,14 @@
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!tsconfig.build.json
+!src/
+!src/**
+!scripts/
+!scripts/normalize-cli-lf.mjs
+!examples/
+!examples/samples/
+!examples/samples/mercury-usd.csv
+!examples/samples/hostile-dde.csv
+!examples/samples/stripe-balance-usd.csv

@@ -8,18 +8,18 @@ Measured locally with **zero external dependencies** against compiled `dist/` ou
 
 | Benchmark | Workload | Time | Throughput | Accuracy / Drift |
 |---|---|---:|---:|---|
-| **Float vs `BigInt` Conservation** | `10,000` rows (`+18% GST`) | `5.06 ms` | `1,975,894/s` | `BigInt` `0n` vs Float `11.5999999980` |
-| **SHA-256 Ledger & Statements** | `1,000` balanced entries + `verifyChain()` + TB / P&L / BS | `240.15 ms` | `4,164/s` | `chain=true`, `BS=true`, drift `0n` |
-| **Statement Auditor (`check`)** | `200` audits (`100` Stripe CSV + `100` OFX) | `119.96 ms` | `1,667/s` | Stripe `0n`, OFX `0n` |
-| **Code Bug Scanner (`scan`)** | `100` TS files + SARIF 2.1.0 (`36,541 B`) | `25.33 ms` | `3,948/s` | `40` findings caught |
-| **Metrics, QBO/Xero & HTML Certs** | `1,000` metrics + `100` QBO/Xero/SHA-256 certs | `71.75 ms` | `13,937/s` | `verified=true`, drift `0n` |
+| **Float vs `BigInt` Conservation** | `10,000` rows (`+18% GST`) | `4.95 ms` | `2,020,774/s` | `BigInt` `0n` vs Float `11.5999999980` |
+| **SHA-256 Ledger & Statements** | `1,000` balanced entries + `verifyChain()` + TB / P&L / BS | `169.39 ms` | `5,903/s` | `chain=true`, `BS=true`, drift `0n` |
+| **Statement Auditor (`check`)** | `200` audits (`100` Stripe CSV + `100` OFX) | `98.54 ms` | `2,030/s` | Stripe `0n`, OFX `0n` |
+| **Code Bug Scanner (`scan`)** | `100` TS files + SARIF 2.1.0 (`36,541 B`) | `30.61 ms` | `3,267/s` | `40` findings caught |
+| **Metrics, QBO/Xero & HTML Certs** | `1,000` metrics + `100` QBO/Xero/SHA-256 certs | `79.53 ms` | `12,574/s` | `verified=true`, drift `0n` |
 
 ## `O(N)` 3-Way Reconciler (`npm run bench`)
 
 ```text
 Rows processed   : 10,000 (5,000 bank + 4,500 books + 500 GST)
-Elapsed time     : 263.84 ms
-Throughput       : 37,902 rows/sec
+Elapsed time     : 309.24 ms
+Throughput       : 32,337 rows/sec
 Matched count    : 4500
 Findings emitted : 5025
 Conservation     : drift=0n (EXACT ZERO DRIFT)

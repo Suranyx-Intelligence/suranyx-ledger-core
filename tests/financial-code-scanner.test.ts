@@ -286,7 +286,7 @@ describe("Financial code bug scanner (@suranyx/ledger-core/scan)", () => {
     expect(md).toContain("### FAIL — Suranyx Financial Code Scan");
     expect(md).toContain("| `FIN-001` |");
 
-    const sarif = JSON.parse(formatScanReportSarif(report, "0.3.1")) as {
+    const sarif = JSON.parse(formatScanReportSarif(report, "0.3.2")) as {
       $schema: string;
       version: string;
       runs: Array<{
@@ -300,7 +300,7 @@ describe("Financial code bug scanner (@suranyx/ledger-core/scan)", () => {
     expect(sarif.version).toBe("2.1.0");
     expect(sarif.$schema).toContain("sarif-2.1.0");
     expect(sarif.runs[0]!.tool.driver.rules.length).toBe(10);
-    expect(sarif.runs[0]!.tool.driver.version).toBe("0.3.1");
+    expect(sarif.runs[0]!.tool.driver.version).toBe("0.3.2");
     expect(sarif.runs[0]!.results.length).toBe(report.totalFindings);
     expect(sarif.runs[0]!.results[0]!.locations[0]!.physicalLocation.region.startLine).toBeGreaterThan(0);
   });

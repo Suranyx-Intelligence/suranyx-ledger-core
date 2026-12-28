@@ -97,7 +97,7 @@ describe("Suranyx Ledger Studio local HTTP workbench (@suranyx/ledger-core/studi
     expect(res.status).toBe(200);
     const body = (await res.json()) as Record<string, unknown>;
     expect(body.status).toBe("ok");
-    expect(body.version).toBe("0.3.1");
+    expect(body.version).toBe("0.3.2");
     expect(body.mode).toBe("local-only");
     expect(body.telemetry).toBe(false);
     expect(body.workspaceDirName).toBe("scan-fixtures");

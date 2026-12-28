@@ -98,7 +98,7 @@ export function formatScanReportMarkdown(report: FinancialCodeScanReport): strin
  */
 export function formatScanReportSarif(
   report: FinancialCodeScanReport,
-  toolVersion = "0.3.1"
+  toolVersion = "0.3.2"
 ): string {
   const sarif = {
     $schema: SARIF_SCHEMA_URL,

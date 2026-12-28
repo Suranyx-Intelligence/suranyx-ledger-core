@@ -45,6 +45,9 @@ export function assertSafeZipXlsxArchive(entries: readonly ZipArchiveEntryMeta[]
   assertSafeZipArchiveEntries([...entries]);
 }
 
+const UTF8_ENCODER = new TextEncoder();
+const LATIN1_DECODER = new TextDecoder("latin1");
+
 export function decodeSafeUploadBytes(
   input: Uint8Array | string,
   fileName: string
@@ -52,7 +55,7 @@ export function decodeSafeUploadBytes(
   const sanitizedFileName = sanitizeUploadFileName(fileName);
 
   if (typeof input === "string") {
-    const byteLength = Buffer.byteLength(input, "utf8");
+    const byteLength = UTF8_ENCODER.encode(input).byteLength;
     if (byteLength > PARSER_BOMB_LIMITS.MAX_UPLOAD_BYTES) {
       throw new ParserBombError(
         "UPLOAD_BYTES_LIMIT_EXCEEDED",
@@ -133,7 +136,7 @@ export function decodeSafeUploadBytes(
     input[3] === 0x46 &&
     input[4] === 0x2d
   ) {
-    const pdfLatin = Buffer.from(input).toString("latin1");
+    const pdfLatin = LATIN1_DECODER.decode(input);
     const isPasswordProtected = /\/Encrypt\b/.test(pdfLatin);
     const pageMatches = pdfLatin.match(/\/Type\s*\/Page\b(?!s)/g);
     const pageCount = pageMatches ? pageMatches.length : undefined;
@@ -359,7 +362,8 @@ export function locateCsvHeaderAndRows(
   let headerRowIndex = 0;
   let bestScore = -1;
 
-  for (let i = 0; i < Math.min(allRows.length, 35); i++) {
+  const scanLimit = allRows.length < 35 ? allRows.length : 35;
+  for (let i = 0; i < scanLimit; i++) {
     const row = allRows[i] ?? [];
     if (row.length < 2) continue;
     const lowered = row.map((c) => c.toLowerCase());

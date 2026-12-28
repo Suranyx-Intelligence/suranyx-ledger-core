@@ -17,6 +17,7 @@ import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
+import { fileURLToPath } from "node:url";
 import {
   buildAuditManifest,
   verifyAuditManifestDigest,
@@ -87,6 +88,70 @@ import {
   type GlobalCorporatePreset,
   type GlobalCurrencyCode,
 } from "./global/index.js";
+
+const BUNDLED_SAMPLES: Readonly<Record<string, { readonly file: string; readonly description: string }>> = {
+  "mercury-usd": {
+    file: "mercury-usd.csv",
+    description: "Sanitized Mercury checking CSV (USD, 3 posted + 1 pending row)",
+  },
+  "hostile-dde": {
+    file: "hostile-dde.csv",
+    description: "Synthetic CSV containing ASCII, zero-width, and full-width DDE formulas",
+  },
+  "stripe-balance-usd": {
+    file: "stripe-balance-usd.csv",
+    description: "Sanitized Stripe balance CSV (charge, refund, payout)",
+  },
+};
+
+function printBundledSamples(): void {
+  console.log("Bundled sanitized samples (use with --sample <name>):");
+  for (const [name, meta] of Object.entries(BUNDLED_SAMPLES)) {
+    console.log(`  ${name.padEnd(20)} ${meta.description}`);
+  }
+}
+
+function resolveBundledSamplePath(sampleName: string): string | null {
+  const key = sampleName.trim().toLowerCase();
+  const entry = Object.prototype.hasOwnProperty.call(BUNDLED_SAMPLES, key) ? BUNDLED_SAMPLES[key] : undefined;
+  if (!entry) return null;
+  return fileURLToPath(new URL(`./samples/${entry.file}`, import.meta.url));
+}
+
+function resolveCliInputFile(
+  positionals: readonly string[],
+  flags: Map<string, string>,
+  usage: string
+): string | null {
+  const sampleArg = flags.get("sample");
+  if (sampleArg !== undefined) {
+    if (!sampleArg || sampleArg === "true") {
+      console.error(`Missing sample name. ${usage}`);
+      printBundledSamples();
+      process.exitCode = 1;
+      return null;
+    }
+    const samplePath = resolveBundledSamplePath(sampleArg);
+    if (!samplePath) {
+      console.error(`Unknown sample "${sampleArg}". Available: ${Object.keys(BUNDLED_SAMPLES).join(", ")}`);
+      process.exitCode = 1;
+      return null;
+    }
+    if (!fs.existsSync(samplePath)) {
+      console.error(`Bundled sample not found at ${samplePath}. Rebuild with "npm run build".`);
+      process.exitCode = 1;
+      return null;
+    }
+    return samplePath;
+  }
+  const fileArg = positionals[0] ?? flags.get("file");
+  if (!fileArg) {
+    console.error(usage);
+    process.exitCode = 1;
+    return null;
+  }
+  return path.resolve(fileArg);
+}
 
 function parseMajorDecimalToMinor(raw: string): bigint {
   const cleaned = raw.trim().replace(/[,\s]/g, "").replace(/^\$/, "");
@@ -303,7 +368,7 @@ function makeSyntheticBenchmarkBundle(rowCount: number): CanonicalIngestionBundl
 
 function runDemo(): void {
   console.log("====================================================================");
-  console.log("@suranyx/ledger-core v0.3.1 — Zero-Dependency Pure-BigInt Demo");
+  console.log("@suranyx/ledger-core v0.3.2 — Zero-Dependency Pure-BigInt Demo");
   console.log("====================================================================");
 
   // 1. Multi-currency isolation (USD + INR never summed together)
@@ -344,7 +409,7 @@ function runDemo(): void {
       : `Ineligible`;
     console.log(`    ${s.eligible ? `#${s.rank}` : " -"} ${s.label.padEnd(42)} ${status}`);
   }
-  console.log("\nBuilt & battle-tested inside Suranyx (https://app.suranyx.com).");
+  console.log("\nPart of Suranyx (https://www.suranyx.com).");
 }
 
 function runBench(flags: Map<string, string>): void {
@@ -672,13 +737,21 @@ function runReconcile(flags: Map<string, string>): void {
 }
 
 function runInspect(positionals: readonly string[], flags: Map<string, string>): void {
-  const fileArg = positionals[0] ?? flags.get("file");
-  if (!fileArg) {
-    console.error("Usage: suranyx-ledger inspect <file> [--json]");
+  if (flags.get("list-samples") === "true") {
+    printBundledSamples();
+    return;
+  }
+  const absPath = resolveCliInputFile(
+    positionals,
+    flags,
+    "Usage: suranyx-ledger inspect (<file> | --sample <name>) [--json] [--list-samples]"
+  );
+  if (!absPath) return;
+  if (!fs.existsSync(absPath)) {
+    console.error(`File not found: ${absPath}`);
     process.exitCode = 1;
     return;
   }
-  const absPath = path.resolve(fileArg);
   const bytes = fs.readFileSync(absPath);
   const bundle = ingestFinancialDocument(bytes, { fileName: path.basename(absPath) });
 
@@ -778,13 +851,21 @@ function runInspect(positionals: readonly string[], flags: Map<string, string>):
 }
 
 function runAuditCsv(positionals: readonly string[], flags: Map<string, string>): void {
-  const fileArg = positionals[0] ?? flags.get("file");
-  if (!fileArg) {
-    console.error("Usage: suranyx-ledger audit-csv <file> [--strict] [--json]");
+  if (flags.get("list-samples") === "true") {
+    printBundledSamples();
+    return;
+  }
+  const absPath = resolveCliInputFile(
+    positionals,
+    flags,
+    "Usage: suranyx-ledger audit-csv (<file> | --sample <name>) [--strict] [--json] [--list-samples]"
+  );
+  if (!absPath) return;
+  if (!fs.existsSync(absPath)) {
+    console.error(`File not found: ${absPath}`);
     process.exitCode = 1;
     return;
   }
-  const absPath = path.resolve(fileArg);
   const text = fs.readFileSync(absPath, "utf8");
   const rows = parseCsvRowsLinear(text);
   const threats: Array<{ row: number; col: number; reason: string; preview: string; neutralized: string }> = [];
@@ -951,13 +1032,16 @@ describe("${pascal} CSV adapter scaffold", () => {
 }
 
 function runCheck(positionals: readonly string[], flags: Map<string, string>): void {
-  const fileArg = positionals[0] ?? flags.get("file");
-  if (!fileArg) {
-    console.error("Usage: suranyx-ledger check <file> [--format text|json|markdown] [--strict]");
-    process.exitCode = 1;
+  if (flags.get("list-samples") === "true") {
+    printBundledSamples();
     return;
   }
-  const absPath = path.resolve(fileArg);
+  const absPath = resolveCliInputFile(
+    positionals,
+    flags,
+    "Usage: suranyx-ledger check (<file> | --sample <name>) [--format text|json|markdown] [--report cert.html] [--strict] [--list-samples]"
+  );
+  if (!absPath) return;
   if (!fs.existsSync(absPath)) {
     console.error(`File not found: ${absPath}`);
     process.exitCode = 1;
@@ -1586,6 +1670,10 @@ switch (command) {
   case "reconcile":
     runReconcile(flags);
     break;
+  case "--list-samples":
+  case "list-samples":
+    printBundledSamples();
+    break;
   case "--version":
   case "-v":
     console.log(LEDGER_CORE_VERSION);
@@ -1603,14 +1691,15 @@ switch (command) {
         "  suranyx-ledger init-agent [dir] [--agents all|claude,cursor,windsurf,codex,antigravity,opencode,cline,pi,skills,claude-hooks] [--with-skills] [--with-claude-hooks] [--dry-run] [--force] [--json]",
         "  suranyx-ledger studio [dir] [--port 4173] [--no-open]",
         "  suranyx-ledger scan [path] [--staged] [--fix|--fix-dry-run] [--format text|json|markdown|sarif] [--report cert.html] [--strict] [--ignore FIN-008,FIN-010]",
-        "  suranyx-ledger check <file> [--format text|json|markdown] [--report cert.html] [--strict]",
+        "  suranyx-ledger check <file> [--sample <name>] [--format text|json|markdown] [--report cert.html] [--strict] [--list-samples]",
         "  suranyx-ledger init-hooks [dir] [--dry-run] [--force] [--json]",
         "  suranyx-ledger metrics --cash <amt> --burn <amt> [--revenue <amt>] [--starting-mrr <amt> --new-mrr <amt> --expansion-mrr <amt> --contraction-mrr <amt> --churned-mrr <amt>] [--currency USD] [--json]",
         "  suranyx-ledger mcp",
         "  suranyx-ledger demo",
         "  suranyx-ledger bench [--rows 10000]",
-        "  suranyx-ledger inspect <file> [--json]",
-        "  suranyx-ledger audit-csv <file> [--strict] [--json]",
+        "  suranyx-ledger inspect <file> [--sample <name>] [--json] [--list-samples]",
+        "  suranyx-ledger audit-csv <file> [--sample <name>] [--strict] [--json] [--list-samples]",
+        "  suranyx-ledger --list-samples",
         "  suranyx-ledger init-adapter <slug> [--out <dir>]",
         "  suranyx-ledger tax --region US --profit 150000 [--json]",
         "  suranyx-ledger tax --region UK --profit 120000 [--json]",

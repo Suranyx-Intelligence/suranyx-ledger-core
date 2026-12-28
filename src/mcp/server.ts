@@ -61,7 +61,7 @@ import {
 
 export const MCP_PROTOCOL_VERSION = "2024-11-05";
 export const MCP_SERVER_NAME = "@suranyx/ledger-core";
-export const MCP_SERVER_VERSION = "0.3.1";
+export const MCP_SERVER_VERSION = "0.3.2";
 const MAX_MCP_LINE_BYTES = 16 * 1024 * 1024;
 const MAX_RETURNED_FINDINGS = 200;
 
@@ -86,6 +86,13 @@ export interface JsonRpcResponse {
   readonly error?: JsonRpcErrorObject;
 }
 
+export interface McpToolAnnotations {
+  readonly readOnlyHint: boolean;
+  readonly destructiveHint: boolean;
+  readonly idempotentHint: boolean;
+  readonly openWorldHint: boolean;
+}
+
 export interface McpToolDefinition {
   readonly name: string;
   readonly description: string;
@@ -95,9 +102,28 @@ export interface McpToolDefinition {
     readonly required?: readonly string[];
     readonly additionalProperties?: boolean;
   };
+  readonly annotations: McpToolAnnotations;
 }
 
-export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
+const PURE_READ_ONLY_ANNOTATIONS: McpToolAnnotations = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+};
+
+function withReadOnlyAnnotations<
+  T extends Omit<McpToolDefinition, "annotations">
+>(tool: T): McpToolDefinition {
+  return {
+    name: tool.name,
+    description: tool.description,
+    inputSchema: tool.inputSchema,
+    annotations: PURE_READ_ONLY_ANNOTATIONS,
+  };
+}
+
+export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = ([
   {
     name: "parse_money_exact",
     description:
@@ -294,7 +320,7 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
   FINANCIAL_TOOL_SCHEMAS.find((t) => t.name === "scan_financial_code")!,
   FINANCIAL_TOOL_SCHEMAS.find((t) => t.name === "autofix_financial_code")!,
   FINANCIAL_TOOL_SCHEMAS.find((t) => t.name === "calculate_saas_metrics")!,
-];
+] as const).map(withReadOnlyAnnotations);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);

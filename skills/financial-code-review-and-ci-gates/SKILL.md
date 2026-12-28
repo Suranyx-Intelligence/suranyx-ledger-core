@@ -35,7 +35,7 @@ npx -y @suranyx/ledger-core scan . --format sarif > suranyx-scan.sarif
 
 ```yaml
 - name: Suranyx Financial Guardrail Action
-  uses: Suranyx-Intelligence/suranyx-ledger-core@v0.3.1
+  uses: Suranyx-Intelligence/suranyx-ledger-core@v0.3.2
   with:
     mode: both
     path: src

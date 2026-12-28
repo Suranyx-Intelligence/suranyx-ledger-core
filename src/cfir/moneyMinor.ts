@@ -146,7 +146,8 @@ function expandScientificNotation(value: string, raw: string): string {
   }
   const mantissa = match[1];
   const expNum = Number.parseInt(match[2], 10);
-  if (!Number.isSafeInteger(expNum) || Math.abs(expNum) > MAX_SCIENTIFIC_ABS_EXPONENT) {
+  const absExp = expNum < 0 ? -expNum : expNum;
+  if (!Number.isSafeInteger(expNum) || absExp > MAX_SCIENTIFIC_ABS_EXPONENT) {
     throw new MoneyParseError(
       `Scientific notation exponent out of safe range (±${MAX_SCIENTIFIC_ABS_EXPONENT}): "${raw}"`
     );
@@ -449,7 +450,7 @@ function groupIndianDigits(digits: string): string {
   const rest = digits.slice(0, -3);
   const parts: string[] = [];
   for (let idx = rest.length; idx > 0; idx -= 2) {
-    const start = Math.max(0, idx - 2);
+    const start = idx - 2 > 0 ? idx - 2 : 0;
     parts.unshift(rest.slice(start, idx));
   }
   return `${parts.join(",")},${lastThree}`;
@@ -459,7 +460,7 @@ function groupWesternDigits(digits: string): string {
   if (digits.length <= 3) return digits;
   const parts: string[] = [];
   for (let idx = digits.length; idx > 0; idx -= 3) {
-    const start = Math.max(0, idx - 3);
+    const start = idx - 3 > 0 ? idx - 3 : 0;
     parts.unshift(digits.slice(start, idx));
   }
   return parts.join(",");

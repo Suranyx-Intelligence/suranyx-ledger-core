@@ -27,3 +27,18 @@ try {
 } catch {
   // chmod is a no-op on Windows NTFS
 }
+
+// Copy compact sanitized sample CSVs into dist/samples/ so cold `npx --sample <name>` works without a git clone.
+const BUNDLED_SAMPLE_FILES = ["mercury-usd.csv", "hostile-dde.csv", "stripe-balance-usd.csv"];
+const srcSamplesDir = path.join(ROOT, "examples", "samples");
+const distSamplesDir = path.join(ROOT, "dist", "samples");
+fs.mkdirSync(distSamplesDir, { recursive: true });
+for (const fileName of BUNDLED_SAMPLE_FILES) {
+  const srcPath = path.join(srcSamplesDir, fileName);
+  if (!fs.existsSync(srcPath)) {
+    console.error(`normalize-cli-lf: missing bundled sample source: ${srcPath}`);
+    process.exit(1);
+  }
+  const content = fs.readFileSync(srcPath, "utf8").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  fs.writeFileSync(path.join(distSamplesDir, fileName), content, { encoding: "utf8" });
+}

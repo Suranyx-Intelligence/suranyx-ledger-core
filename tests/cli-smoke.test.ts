@@ -17,7 +17,7 @@ function runCli(args: string[]): string {
 describe("suranyx-ledger CLI smoke tests", () => {
   it("prints help overview when invoked without args", () => {
     const out = runCli([]);
-    expect(out).toContain("@suranyx/ledger-core v0.3.1");
+    expect(out).toContain("@suranyx/ledger-core v0.3.2");
     expect(out).toContain("suranyx-ledger demo");
     expect(out).toContain("suranyx-ledger tax");
   });
@@ -232,8 +232,8 @@ describe("suranyx-ledger CLI smoke tests", () => {
   });
 
   it("prints exact version for --version and -v with exit 0", () => {
-    expect(runCli(["--version"]).trim()).toBe("0.3.1");
-    expect(runCli(["-v"]).trim()).toBe("0.3.1");
+    expect(runCli(["--version"]).trim()).toBe("0.3.2");
+    expect(runCli(["-v"]).trim()).toBe("0.3.2");
   });
 
   it("exits 1 with stderr message for unknown commands", () => {
@@ -248,5 +248,47 @@ describe("suranyx-ledger CLI smoke tests", () => {
     }
     expect(exitCode).toBe(1);
     expect(stderr).toContain("Unknown command: not-a-real-cmd");
+  });
+
+  it("lists bundled sanitized samples via --list-samples", () => {
+    const out = runCli(["--list-samples"]);
+    expect(out).toContain("mercury-usd");
+    expect(out).toContain("hostile-dde");
+    expect(out).toContain("stripe-balance-usd");
+  });
+
+  it("runs inspect, audit-csv, and check against bundled --sample fixtures without a git clone", () => {
+    const inspOut = runCli(["inspect", "--sample", "mercury-usd", "--json"]);
+    const insp = JSON.parse(inspOut) as { file: string; currencies: string[]; bankTransactions: number };
+    expect(insp.file).toBe("mercury-usd.csv");
+    expect(insp.currencies).toEqual(["USD"]);
+    expect(insp.bankTransactions).toBe(3);
+
+    const checkOut = runCli(["check", "--sample", "stripe-balance-usd", "--strict"]);
+    expect(checkOut).toContain("stripe-balance");
+
+    let hostileCode = 0;
+    let hostileErr = "";
+    try {
+      execFileSync(process.execPath, [CLI_PATH, "audit-csv", "--sample", "hostile-dde", "--strict"], {
+        encoding: "utf8",
+      });
+    } catch (err: unknown) {
+      const e = err as { status?: number; stderr?: string };
+      hostileCode = e.status ?? -1;
+      hostileErr = String(e.stderr ?? "");
+    }
+    expect(hostileCode).toBe(1);
+    expect(hostileErr).toContain("FAIL: hostile-dde.csv");
+
+    let traversalCode = 0;
+    try {
+      execFileSync(process.execPath, [CLI_PATH, "inspect", "--sample", "../../package.json"], {
+        encoding: "utf8",
+      });
+    } catch (err: unknown) {
+      traversalCode = (err as { status?: number }).status ?? -1;
+    }
+    expect(traversalCode).toBe(1);
   });
 });

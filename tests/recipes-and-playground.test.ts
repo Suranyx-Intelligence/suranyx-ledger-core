@@ -111,8 +111,8 @@ describe("Reproducible benchmarks & lean npm files lock", () => {
     exports: Record<string, unknown>;
   };
 
-  it("keeps version at 0.3.1, zero runtime deps, and bench:all script wired", () => {
-    expect(pkg.version).toBe("0.3.1");
+  it("keeps version at 0.3.2, zero runtime deps, and bench:all script wired", () => {
+    expect(pkg.version).toBe("0.3.2");
     expect(pkg.dependencies).toEqual({});
     expect(pkg.scripts["bench:all"]).toBe("node scripts/run-benchmarks.mjs");
     expect(Object.keys(pkg.exports)).toEqual([...ALL_SUBPATHS]);
@@ -193,7 +193,7 @@ describe("README.md & synced brand SVGs (assets/)", () => {
     expect(readme).toContain("npx -y @suranyx/ledger-core scan . --fix-dry-run");
     expect(readme).toContain("npx -y @suranyx/ledger-core init-hooks");
     expect(readme).toContain("npx -y @suranyx/ledger-core studio");
-    expect(readme).toContain("npx -y @suranyx/ledger-core check ./stripe-payouts.csv --strict --report audit.html");
+    expect(readme).toContain("npx -y @suranyx/ledger-core check --sample stripe-balance-usd --strict --report audit.html");
     expect(readme).toContain("npx -y @suranyx/ledger-core metrics --cash 500000 --burn 45000 --revenue 15000");
     expect(readme).toContain("npx -y @suranyx/ledger-core init-agent --with-skills --with-claude-hooks");
     expect(readme).toContain("npx skills add Suranyx-Intelligence/suranyx-ledger-core");
@@ -245,12 +245,12 @@ describe("README.md & synced brand SVGs (assets/)", () => {
     }
   });
 
-  it("documents the open-core ecosystem pricing tiers without stale Beta copy in README.md", () => {
+  it("keeps a concise open-core footer without stale Beta copy or outdated MCP tool counts in README.md", () => {
     const rm = readText("README.md");
-    expect(rm).toContain("₹499/mo");
-    expect(rm).toContain("₹1,499/mo");
-    expect(rm).toContain("₹2,999/mo");
-    expect(rm).toContain("7-Day No-Card Trial");
+    expect(rm).toContain("OPEN_CORE_POLICY.md");
+    expect(rm).toContain("https://app.suranyx.com/demo");
+    expect(rm).toContain("https://www.suranyx.com");
+    expect(rm).not.toContain("check ./stripe-payouts.csv");
     expect(rm).not.toMatch(/\bprivate\s+beta\b|\bearly\s+beta\b|\bfree\s+beta\b/i);
     expect(rm).not.toMatch(/\b(?:7|8|9|10|11)-tool\b/i);
   });

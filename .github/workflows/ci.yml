@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -21,14 +24,18 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: node scripts/verify-clean-release.mjs
+      - run: npm pack --dry-run
       - run: node dist/cli.js demo
       - run: node dist/cli.js bench --rows 10000
       - run: node dist/cli.js tax --revenue 4500000 --expenses 800000 --mode entity
       - run: node dist/cli.js tax --region US --profit 150000
       - run: node dist/cli.js tax --region UK --profit 120000
-      - run: node dist/cli.js inspect examples/samples/mercury-usd.csv --json
-      - run: node dist/cli.js check examples/samples/stripe-balance-usd.csv --strict
+      - run: node dist/cli.js inspect --sample mercury-usd --json
+      - run: node dist/cli.js check --sample stripe-balance-usd --strict
       - run: node dist/cli.js check examples/samples/generic-bank-usd.ofx --strict
+      - name: Verify audit-csv --sample hostile-dde fails strict
+        run: |
+          node --input-type=module -e "import { spawnSync } from 'node:child_process'; const r = spawnSync(process.execPath, ['dist/cli.js', 'audit-csv', '--sample', 'hostile-dde', '--strict']); if (r.status === 0) process.exit(1);"
       - name: Verify check --strict fails on drift CSV
         run: |
           node --input-type=module -e "import { spawnSync } from 'node:child_process'; const r = spawnSync(process.execPath, ['dist/cli.js', 'check', 'examples/samples/duplicate-and-drift.csv', '--strict']); if (r.status === 0) process.exit(1);"

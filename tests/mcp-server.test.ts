@@ -35,7 +35,7 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
       result: {
         protocolVersion: MCP_PROTOCOL_VERSION,
         capabilities: { tools: {} },
-        serverInfo: { name: MCP_SERVER_NAME, version: "0.3.1" },
+        serverInfo: { name: MCP_SERVER_NAME, version: "0.3.2" },
       },
     });
   });
@@ -73,6 +73,12 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
     ]);
     for (const tool of tools) {
       expect(tool.inputSchema.type).toBe("object");
+      expect(tool.annotations).toEqual({
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      });
     }
   });
 
@@ -683,7 +689,17 @@ describe("Zero-dependency MCP JSON-RPC 2.0 stdio server", () => {
     expect(parsed.every((m) => m.jsonrpc === "2.0")).toBe(true);
     expect(parsed[0]?.id).toBe(1);
     expect(parsed[1]?.id).toBe(2);
-    expect((parsed[1]?.result.tools as unknown[]).length).toBe(12);
+    const listedTools = parsed[1]?.result.tools as Array<{ annotations?: Record<string, boolean> }>;
+    expect(listedTools.length).toBe(12);
+    expect(
+      listedTools.every(
+        (t) =>
+          t.annotations?.readOnlyHint === true &&
+          t.annotations?.destructiveHint === false &&
+          t.annotations?.idempotentHint === true &&
+          t.annotations?.openWorldHint === false
+      )
+    ).toBe(true);
     expect(parsed[2]?.id).toBe(3);
     expect(parsed[3]?.id).toBe(4);
     expect(parsed[4]?.id).toBe(5);

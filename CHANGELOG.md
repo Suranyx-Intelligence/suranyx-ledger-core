@@ -2,6 +2,17 @@
 
 All notable changes to `@suranyx/ledger-core` are documented in this file.
 
+## [0.3.2] - 2026-12-28
+
+### Fixed
+- **Cold-Start Sample Fixtures (`--sample` / `--list-samples`)**: bundled sanitized `mercury-usd.csv`, `hostile-dde.csv`, and `stripe-balance-usd.csv` into `dist/samples/` so `npx` quickstarts run with zero `ENOENT` without a git clone.
+- **Browser/Edge Transitive Purity**: replaced `Buffer` and `Math.*` calls in `src/internal/parserBombGuards.ts`, `src/parsers/safeTextParsers.ts`, and `src/cfir/moneyMinor.ts` with `TextEncoder`, `TextDecoder("latin1")`, and integer ternaries.
+- **MCP Tool Annotations**: added `{ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }` to all 12 tools returned by `tools/list`.
+
+### Added
+- Multi-stage non-root `Dockerfile` (`node:22-alpine`) and allowlist `.dockerignore` for reproducible Glama/container MCP stdio runs (excluded from npm tarball).
+- `permissions: contents: read`, `npm pack --dry-run`, and `--sample` smoke checks in `.github/workflows/ci.yml`.
+- Rewritten technical `README.md` with reproducible float-drift output, tradeoffs section, exact 12-tool MCP table, and synced `BENCHMARKS.md`.
 ## [0.3.1] - 2026-12-28
 
 ### Fixed

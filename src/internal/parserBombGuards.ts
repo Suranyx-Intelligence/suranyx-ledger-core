@@ -39,8 +39,10 @@ export class ParserBombError extends Error {
  * Blocks row bombs (>25k rows), column bombs (>64 cols), single-line bombs (>32k chars),
  * and cell bombs (>4k chars) without ReDoS-prone regexes.
  */
+const UTF8_ENCODER = new TextEncoder();
+
 export function assertSafeCsvStructure(csvContent: string): void {
-  const byteLen = Buffer.byteLength(csvContent, "utf8");
+  const byteLen = UTF8_ENCODER.encode(csvContent).byteLength;
   if (byteLen > PARSER_BOMB_LIMITS.MAX_UPLOAD_BYTES) {
     throw new ParserBombError(
       "UPLOAD_BYTES_LIMIT_EXCEEDED",
@@ -168,7 +170,7 @@ export function assertSafeTallyXml(xmlContent: string): void {
     }
 
     if (isClosing) {
-      depth = Math.max(0, depth - 1);
+      depth = depth > 0 ? depth - 1 : 0;
     } else if (!isSelfClosing) {
       depth += 1;
       if (depth > PARSER_BOMB_LIMITS.MAX_XML_DEPTH) {
@@ -214,7 +216,7 @@ export function assertSafeZipArchiveEntries(entries: readonly ZipArchiveEntryMet
       );
     }
 
-    totalUncompressed += Math.max(0, entry.uncompressedBytes);
+    totalUncompressed += entry.uncompressedBytes > 0 ? entry.uncompressedBytes : 0;
     if (totalUncompressed > PARSER_BOMB_LIMITS.MAX_ZIP_UNCOMPRESSED_BYTES) {
       throw new ParserBombError(
         "UPLOAD_ARCHIVE_BOMB_BLOCKED",
@@ -223,10 +225,11 @@ export function assertSafeZipArchiveEntries(entries: readonly ZipArchiveEntryMet
       );
     }
 
+    const effectiveCompressed = entry.compressedBytes > 1 ? entry.compressedBytes : 1;
     if (
       entry.uncompressedBytes > 0 &&
       entry.compressedBytes >= 0 &&
-      entry.uncompressedBytes > Math.max(1, entry.compressedBytes) * PARSER_BOMB_LIMITS.MAX_ZIP_EXPANSION_RATIO
+      entry.uncompressedBytes > effectiveCompressed * PARSER_BOMB_LIMITS.MAX_ZIP_EXPANSION_RATIO
     ) {
       throw new ParserBombError(
         "UPLOAD_ARCHIVE_BOMB_BLOCKED",

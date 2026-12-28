@@ -43,7 +43,7 @@ console.log(
 );
 console.log("\n" + formatScanReportMarkdown(buggyReport));
 
-const sarif = JSON.parse(formatScanReportSarif(buggyReport, "0.3.1")) as {
+const sarif = JSON.parse(formatScanReportSarif(buggyReport, "0.3.2")) as {
   version: string;
   runs: Array<{ tool: { driver: { rules: unknown[] } }; results: unknown[] }>;
 };

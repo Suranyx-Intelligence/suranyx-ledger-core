@@ -61,7 +61,7 @@ import {
 
 export const MCP_PROTOCOL_VERSION = "2024-11-05";
 export const MCP_SERVER_NAME = "@suranyx/ledger-core";
-export const MCP_SERVER_VERSION = "0.3.0";
+export const MCP_SERVER_VERSION = "0.3.1";
 const MAX_MCP_LINE_BYTES = 16 * 1024 * 1024;
 const MAX_RETURNED_FINDINGS = 200;
 

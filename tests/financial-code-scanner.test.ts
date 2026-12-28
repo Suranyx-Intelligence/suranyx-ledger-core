@@ -286,7 +286,7 @@ describe("Financial code bug scanner (@suranyx/ledger-core/scan)", () => {
     expect(md).toContain("### FAIL — Suranyx Financial Code Scan");
     expect(md).toContain("| `FIN-001` |");
 
-    const sarif = JSON.parse(formatScanReportSarif(report, "0.3.0")) as {
+    const sarif = JSON.parse(formatScanReportSarif(report, "0.3.1")) as {
       $schema: string;
       version: string;
       runs: Array<{
@@ -300,7 +300,7 @@ describe("Financial code bug scanner (@suranyx/ledger-core/scan)", () => {
     expect(sarif.version).toBe("2.1.0");
     expect(sarif.$schema).toContain("sarif-2.1.0");
     expect(sarif.runs[0]!.tool.driver.rules.length).toBe(10);
-    expect(sarif.runs[0]!.tool.driver.version).toBe("0.3.0");
+    expect(sarif.runs[0]!.tool.driver.version).toBe("0.3.1");
     expect(sarif.runs[0]!.results.length).toBe(report.totalFindings);
     expect(sarif.runs[0]!.results[0]!.locations[0]!.physicalLocation.region.startLine).toBeGreaterThan(0);
   });
@@ -393,6 +393,10 @@ describe("Financial code bug scanner (@suranyx/ledger-core/scan)", () => {
 
   it("verifies action.yml composite GitHub Action structure and outputs", () => {
     const actionYml = fs.readFileSync(path.join(ROOT, "action.yml"), "utf8");
+    const descMatch = /^description:\s*"([^"]+)"/m.exec(actionYml);
+    expect(descMatch, "action.yml missing quoted description").not.toBeNull();
+    expect(descMatch![1]!.length).toBeGreaterThan(20);
+    expect(descMatch![1]!.length).toBeLessThan(125);
     expect(actionYml).toContain('using: "composite"');
     expect(actionYml).toContain('icon: "shield"');
     expect(actionYml).toContain("findings-count:");

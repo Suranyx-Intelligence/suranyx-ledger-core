@@ -111,8 +111,8 @@ describe("Reproducible benchmarks & lean npm files lock", () => {
     exports: Record<string, unknown>;
   };
 
-  it("keeps version at 0.3.0, zero runtime deps, and bench:all script wired", () => {
-    expect(pkg.version).toBe("0.3.0");
+  it("keeps version at 0.3.1, zero runtime deps, and bench:all script wired", () => {
+    expect(pkg.version).toBe("0.3.1");
     expect(pkg.dependencies).toEqual({});
     expect(pkg.scripts["bench:all"]).toBe("node scripts/run-benchmarks.mjs");
     expect(Object.keys(pkg.exports)).toEqual([...ALL_SUBPATHS]);

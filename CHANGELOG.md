@@ -2,6 +2,11 @@
 
 All notable changes to `@suranyx/ledger-core` are documented in this file.
 
+## [0.3.1] - 2026-12-28
+
+### Fixed
+- **GitHub Marketplace Action Validation (`action.yml`)**: shortened `description` from 149 characters to 123 characters (strictly under GitHub Marketplace's 125-character limit) while preserving `IEEE-754`, `FIN-001..FIN-010`, `SARIF 2.1.0`, `Stripe/PayPal/Wise/Revolut/OFX`, `drift`, and `DDE`. Added a regression test in `tests/financial-code-scanner.test.ts` locking `action.yml` description length `< 125`.
+
 ## [0.3.0] - 2026-12-26
 
 ### Added

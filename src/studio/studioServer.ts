@@ -66,7 +66,7 @@ import { parseRupeeStringToPaise } from "../tax/index.js";
 import { getStudioFixturesPayload } from "./studioFixtures.js";
 import { renderStudioHtml } from "./studioHtml.js";
 
-const STUDIO_VERSION = "0.3.0";
+const STUDIO_VERSION = "0.3.1";
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
 const SCAN_SUPPORTED_EXTS = new Set([
   ".ts", ".tsx", ".mts", ".cts",

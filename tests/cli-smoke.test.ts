@@ -17,7 +17,7 @@ function runCli(args: string[]): string {
 describe("suranyx-ledger CLI smoke tests", () => {
   it("prints help overview when invoked without args", () => {
     const out = runCli([]);
-    expect(out).toContain("@suranyx/ledger-core v0.3.0");
+    expect(out).toContain("@suranyx/ledger-core v0.3.1");
     expect(out).toContain("suranyx-ledger demo");
     expect(out).toContain("suranyx-ledger tax");
   });
@@ -232,8 +232,8 @@ describe("suranyx-ledger CLI smoke tests", () => {
   });
 
   it("prints exact version for --version and -v with exit 0", () => {
-    expect(runCli(["--version"]).trim()).toBe("0.3.0");
-    expect(runCli(["-v"]).trim()).toBe("0.3.0");
+    expect(runCli(["--version"]).trim()).toBe("0.3.1");
+    expect(runCli(["-v"]).trim()).toBe("0.3.1");
   });
 
   it("exits 1 with stderr message for unknown commands", () => {

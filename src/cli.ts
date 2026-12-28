@@ -303,7 +303,7 @@ function makeSyntheticBenchmarkBundle(rowCount: number): CanonicalIngestionBundl
 
 function runDemo(): void {
   console.log("====================================================================");
-  console.log("@suranyx/ledger-core v0.3.0 — Zero-Dependency Pure-BigInt Demo");
+  console.log("@suranyx/ledger-core v0.3.1 — Zero-Dependency Pure-BigInt Demo");
   console.log("====================================================================");
 
   // 1. Multi-currency isolation (USD + INR never summed together)

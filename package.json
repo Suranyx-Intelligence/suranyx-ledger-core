@@ -1,7 +1,7 @@
 {
   "name": "@suranyx/ledger-core",
   "mcpName": "io.github.Suranyx-Intelligence/suranyx-ledger-core",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Zero-dependency Financial Engineering toolkit for TypeScript & AI agents: pure-BigInt money(), FIN-001..010 code scanner + SARIF Action, local visual Studio, init-agent wizard, Stripe/PayPal/Wise/Revolut/OFX auditor, SHA-256 double-entry ledger, 7-currency & 4-jurisdiction global tax engine, 12-tool stdio MCP server & 10 MIT Agent Skills.",
   "author": "Suranyx Engineering <engineering@suranyx.com>",
   "license": "MIT",

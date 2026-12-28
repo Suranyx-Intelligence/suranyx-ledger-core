@@ -1,5 +1,5 @@
 name: "Suranyx Financial Guardrail Action"
-description: "Scan code for IEEE-754 money bugs (FIN-001..FIN-010, SARIF 2.1.0) and audit Stripe/PayPal/Wise/Revolut/OFX files for drift, duplicates & DDE attacks."
+description: "Scan code for IEEE-754 money bugs (FIN-001..FIN-010, SARIF 2.1.0) and audit Stripe/PayPal/Wise/Revolut/OFX for drift & DDE."
 author: "Suranyx Engineering"
 branding:
   icon: "shield"

@@ -13,6 +13,7 @@
   <img src="https://img.shields.io/badge/dependencies-0-22C55E?style=flat-square&labelColor=0B0E14" alt="0 Runtime Dependencies" />
   <img src="https://img.shields.io/badge/MCP-12%20Tools-D8CBB3?style=flat-square&labelColor=0B0E14" alt="12-Tool MCP Server" />
   <a href="https://suranyx-intelligence.github.io/suranyx-ledger-core/"><img src="https://img.shields.io/badge/Playground-Live-0B0E14?style=flat-square&labelColor=22C55E" alt="Live Browser Playground" /></a>
+  <a href="https://www.tensorblock.co/mcp/servers/github-suranyx-intelligence-suranyx-ledger-core-778bcd02"><img src="https://mcp-index.tensorblock.co/v1/servers/github-suranyx-intelligence-suranyx-ledger-core-778bcd02/badge.svg" alt="Indexed on TensorBlock MCP Index" /></a>
 </p>
 
 Deterministic `BigInt` accounting, statement reconciliation, and CSV formula-injection shielding for TypeScript and MCP agents, shipped with zero runtime dependencies.
